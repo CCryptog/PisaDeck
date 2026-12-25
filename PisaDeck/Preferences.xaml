@@ -1,0 +1,31 @@
+<Window x:Class="PisaDeck.Preferences" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" Title="PisaDeck · 设置" Background="#161F2B" Foreground="#EFF3FB"
+        FontFamily="Segoe UI, Microsoft YaHei UI" FontSize="13" Width="470" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner">
+    <Window.Resources><ResourceDictionary Source="Theme.xaml"/></Window.Resources>
+    <StackPanel Margin="23">
+        <TextBlock Text="日志目录" FontSize="16" FontWeight="SemiBold"/>
+        <TextBlock Text="留空自动查找，或选择游戏目录、Logs 或某次游戏的子目录。" Foreground="{StaticResource Dim}" Margin="0,6,0,9"/>
+        <DockPanel>
+            <Button Content="浏览" Click="Browse" DockPanel.Dock="Right" Margin="6,0,0,0"/>
+            <Button Content="自动" Click="Auto" DockPanel.Dock="Right" Margin="6,0,0,0"/>
+            <TextBox x:Name="Folder"/>
+        </DockPanel>
+        <TextBlock Text="套牌代码" FontSize="16" FontWeight="SemiBold" Margin="0,20,0,0"/>
+        <TextBlock Text="留空读取 Decks.log。填写后持续使用指定套牌，换套牌时请清空。" TextWrapping="Wrap" Foreground="{StaticResource Dim}" Margin="0,6,0,9"/>
+        <TextBox x:Name="Code" Height="73" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" AcceptsReturn="True" MaxLength="8192"/>
+        <DockPanel Margin="0,20,0,0">
+            <TextBlock Text="我方座位" VerticalAlignment="Center" FontSize="15" Width="120"/>
+            <ComboBox x:Name="Player" Padding="6" Foreground="#111821">
+                <ComboBoxItem>根据起手自动识别</ComboBoxItem>
+                <ComboBoxItem>玩家 1</ComboBoxItem>
+                <ComboBoxItem>玩家 2</ComboBoxItem>
+            </ComboBox>
+        </DockPanel>
+        <CheckBox x:Name="Pin" Foreground="White" Margin="0,18,0,8" Content="对局中置顶记牌浮窗"/>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Foreground="{StaticResource Amber}"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+            <Button Content="取消" IsCancel="True" Padding="20,8"/>
+            <Button Content="保存设置" IsDefault="True" Click="Apply" Background="{StaticResource Mint}" Foreground="#12202A" FontWeight="SemiBold" Padding="20,8" Margin="10,0,0,0"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

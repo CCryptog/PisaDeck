@@ -1,0 +1,48 @@
+name: Windows release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build, test and package
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            ./tools/release.ps1 -Tag $env:GITHUB_REF_NAME
+          } else {
+            ./tools/release.ps1
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PisaDeck
+          path: dist/v*/*
+          if-no-files-found: error
+  release:
+    if: github.ref_type == 'tag'
+    needs: package
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: PisaDeck
+          path: artifacts
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: pwsh
+        run: |
+          $files = (Get-ChildItem artifacts -File -Recurse).FullName
+          if ($files.Count -ne 4) { throw "Expected 4 release assets" }
+          gh release create $env:GITHUB_REF_NAME @files --verify-tag --title "PisaDeck $env:GITHUB_REF_NAME" --notes-file RELEASE.md

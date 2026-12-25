@@ -1,0 +1,1714 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline';style-src 'unsafe-inline'; base-uri 'none';form-action 'none'"
+  />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PisaDeck</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: dark;
+      --bg: #0e131c;
+      --bar: #121925;
+      --box: #161f2d;
+      --border: #283345;
+      --muted: #99a9c1;
+      --fg: #ebf1fa;
+      --mint: #6de1c1;
+      --red: #ff9999;
+    }
+    body {
+      margin: 0;
+      color: var(--fg);
+      background: var(--bg);
+      font:
+        14px/1.6 "Segoe UI",
+        "Microsoft YaHei UI",
+        sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    button,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      background: #1a2535;
+      border: 1px solid #334056;
+      padding: 7px 14px;
+      border-radius: 8px;
+      white-space: nowrap;
+    }
+    button:hover,
+    select:hover {
+      border-color: var(--mint);
+    }
+    button:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--mint);
+    }
+    button:disabled {
+      opacity: 0.52;
+      cursor: default;
+      border-color: transparent;
+    }
+    button,
+    nav button,
+    header,
+    .row,
+    .between,
+    .person,
+    .tag,
+    .cell {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button {
+      justify-content: center;
+    }
+    .between,
+    header {
+      justify-content: space-between;
+    }
+    .row {
+      flex-wrap: wrap;
+    }
+    .ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--muted);
+    }
+    .primary {
+      background: var(--mint);
+      border-color: transparent;
+      color: #0c2827;
+      font-weight: 650;
+    }
+    .sub,
+    small,
+    p {
+      color: var(--muted);
+    }
+    small,
+    .tag {
+      font-size: 12px;
+    }
+    .green {
+      color: var(--mint);
+    }
+    .red {
+      color: var(--red);
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: 26px;
+      letter-spacing: 1px;
+    }
+    h2 {
+      font-size: 17px;
+    }
+    h3 {
+      font-size: 15px;
+    }
+    p {
+      line-height: 1.9;
+    }
+    svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+      vertical-align: middle;
+    }
+    hr {
+      border: 0;
+      border-bottom: 1px solid var(--border);
+      margin: 18px 0;
+    }
+    aside {
+      background: var(--bar);
+      position: fixed;
+      inset: 0 auto 0 0;
+      width: 214px;
+      padding: 31px 16px 21px;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      overflow: auto;
+    }
+    .logo {
+      font-size: 22px;
+      font-weight: 750;
+      letter-spacing: -0.7px;
+      display: flex;
+      gap: 11px;
+      align-items: center;
+      margin: 0 10px 43px;
+    }
+    .logo svg {
+      width: 32px;
+      height: 33px;
+      color: var(--mint);
+    }
+    .kicker {
+      color: #8193af;
+      font-size: 12px;
+      letter-spacing: 1.5px;
+      margin: 20px 14px 10px;
+    }
+    nav button {
+      width: 100%;
+      justify-content: flex-start;
+      background: none;
+      border-color: transparent;
+      color: #bac6d8;
+      gap: 13px;
+      padding: 11px 13px;
+      margin: 4px 0;
+      font-weight: 500;
+    }
+    nav button.active,
+    .active {
+      color: var(--mint);
+      background: #19353a;
+      border-color: transparent;
+    }
+    nav small {
+      font-size: 10px;
+      margin-left: auto;
+      border: 1px solid #415069;
+      border-radius: 5px;
+      padding: 1px 5px;
+    }
+    aside footer {
+      margin-top: auto;
+      padding: 45px 7px 0;
+    }
+    .avatar {
+      border-radius: 50%;
+      width: 36px;
+      height: 36px;
+      background: #233d42;
+      color: var(--mint);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    main {
+      margin-left: 214px;
+      padding: 30px clamp(22px, 3.8vw, 68px) 55px;
+      max-width: 1580px;
+    }
+    header {
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .tag {
+      padding: 3px 9px;
+      border-radius: 6px;
+      display: inline-flex;
+      background: #233043;
+      color: #afbdd1;
+      gap: 5px;
+    }
+    .demo {
+      border: 1px solid #574831;
+      background: #302820;
+      color: #ebc58b;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      gap: 8px;
+      display: flex;
+      align-items: center;
+      margin: 0 0 15px 3px;
+    }
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--mint);
+      box-shadow: 0 0 0 4px #6de1c111;
+    }
+    .panel,
+    .metrics {
+      border: 1px solid var(--border);
+      background: var(--box);
+      border-radius: 13px;
+      overflow: hidden;
+    }
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1.15fr 1fr 1.9fr;
+      gap: 0;
+      margin-bottom: 26px;
+      padding: 23px 0;
+    }
+    .metric {
+      padding: 0 26px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+    }
+    .metric + .metric {
+      border-left: 1px solid var(--border);
+    }
+    .metric b {
+      font-size: 29px;
+      font-weight: 600;
+      line-height: 36px;
+    }
+    .metric span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .metric .smallnum {
+      font-size: 18px;
+      color: #899bb4;
+      font-weight: 400;
+    }
+    .streak {
+      height: 36px;
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .streak i {
+      height: 23px;
+      border-radius: 3px;
+      background: var(--mint);
+      flex: 1;
+      max-width: 19px;
+    }
+    .streak i.loss {
+      background: #e68489;
+    }
+    .streak i.tie {
+      background: #7588a5;
+    }
+    .filters {
+      margin: 0 0 15px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .filters small {
+      margin-left: auto;
+    }
+    select,
+    input {
+      font-size: 13px;
+      padding: 8px 11px;
+      background: var(--box);
+    }
+    .records {
+      overflow: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      white-space: nowrap;
+      text-align: left;
+    }
+    th,
+    td {
+      padding: 14px 17px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 400;
+    }
+    th {
+      font-size: 12px;
+      color: #9daec6;
+      background: #1b2636;
+    }
+    td {
+      font-size: 13px;
+    }
+    tbody tr {
+      cursor: pointer;
+    }
+    tbody tr:hover {
+      background: #1b2a39;
+    }
+    td:first-child,
+    th:first-child {
+      padding-left: 23px;
+    }
+    td:last-child {
+      padding-right: 20px;
+      color: #91a1b7;
+      text-align: right;
+    }
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      background: color-mix(in srgb, currentColor 12%, transparent);
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+    .badge svg {
+      width: 17px;
+      height: 17px;
+    }
+    .badge.big {
+      width: 44px;
+      height: 44px;
+      border-radius: 11px;
+    }
+    .big svg {
+      height: 24px;
+      width: 24px;
+    }
+    .result {
+      padding: 4px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border-radius: 6px;
+      font-weight: 600;
+      color: var(--mint);
+      background: #193539;
+    }
+    .result.l {
+      color: var(--red);
+      background: #372832;
+    }
+    .result.t {
+      color: #bcc8dc;
+      background: #283344;
+    }
+    .result svg {
+      width: 14px;
+      height: 14px;
+    }
+    .page {
+      padding: 13px 20px;
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    .page button {
+      padding: 5px 10px;
+    }
+    .page small {
+      margin-right: auto;
+    }
+    .empty {
+      padding: 45px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+      gap: 16px;
+    }
+    .pad {
+      padding: 22px;
+    }
+    .pad h2 + p,
+    .pad h3 + p {
+      margin-top: 5px;
+    }
+    .pad p {
+      font-size: 13px;
+    }
+    .deck {
+      border-top: 3px solid var(--accent);
+    }
+    .deck .row {
+      gap: 20px;
+    }
+    .deck strong {
+      font-size: 20px;
+    }
+    .tabs {
+      gap: 4px;
+      display: flex;
+      padding-bottom: 18px;
+    }
+    .tabs button {
+      border-color: transparent;
+    }
+    .plugin {
+      padding: 21px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .plugin + .plugin {
+      border-top: 1px solid var(--border);
+    }
+    .plugin p {
+      font-size: 13px;
+      margin: 5px 0;
+    }
+    .end {
+      margin-left: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .switch {
+      background: #455169;
+      width: 45px;
+      border-radius: 22px;
+      border: none;
+      padding: 4px;
+      justify-content: flex-start;
+    }
+    .switch:before {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #eef4fc;
+    }
+    .switch.on {
+      background: var(--mint);
+      justify-content: flex-end;
+    }
+    .switch.on:before {
+      background: #11312d;
+    }
+    .steps {
+      display: grid;
+      gap: 20px;
+      margin-top: 22px;
+    }
+    .steps .cell {
+      align-items: flex-start;
+    }
+    .steps .badge {
+      color: var(--mint);
+    }
+    .console {
+      background: #0b111b;
+      font:
+        13px/1.85 Consolas,
+        monospace;
+      padding: 17px;
+      border-radius: 8px;
+      min-height: 180px;
+      white-space: pre-wrap;
+      color: var(--mint);
+      overflow-wrap: anywhere;
+      margin: 16px 0;
+    }
+    dialog {
+      background: var(--box);
+      border: 1px solid #36465d;
+      color: var(--fg);
+      padding: 24px;
+      border-radius: 15px;
+      width: 470px;
+      max-width: 92vw;
+      max-height: 88vh;
+      box-shadow: 0 22px 110px #0006;
+    }
+    dialog::backdrop {
+      background: #060a13b8;
+      backdrop-filter: blur(4px);
+    }
+    dialog .between {
+      margin-bottom: 14px;
+    }
+    dialog .between:last-child {
+      margin: 0;
+    }
+    .detail {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 17px;
+      margin: 20px 0;
+    }
+    .detail small {
+      display: block;
+    }
+    .detail strong {
+      font-size: 16px;
+    }
+    .note {
+      font-size: 13px;
+      line-height: 1.85;
+      color: #aabbd2;
+      margin: 13px 0;
+    }
+    .cardrow {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      border-radius: 5px;
+      background: #1b2736;
+      margin-bottom: 3px;
+      height: 32px;
+      font-size: 13px;
+      overflow: hidden;
+    }
+    .cost {
+      height: 100%;
+      width: 32px;
+      background: #263f5a;
+      color: #a9d8ff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+    }
+    .qty {
+      margin-left: auto;
+      color: var(--mint);
+      padding-right: 9px;
+    }
+    #game {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 38% 44%, #203944, #0d1621 68%);
+      overflow: auto;
+      z-index: 5;
+    }
+    .board {
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      justify-content: center;
+      align-items: center;
+      margin-right: 320px;
+    }
+    .tracker {
+      width: 282px;
+      position: absolute;
+      right: 24px;
+      top: 24px;
+      background: #111821;
+      border: 1px solid #2b3b50;
+      padding: 14px;
+      border-radius: 10px;
+      max-height: calc(100vh - 48px);
+      overflow: auto;
+    }
+    .tracker summary {
+      cursor: pointer;
+      padding: 9px 0;
+      font-weight: bold;
+    }
+    .tracker summary small {
+      float: right;
+      font-weight: 400;
+    }
+    details + details {
+      margin-top: 9px;
+      border-top: 1px solid var(--border);
+    }
+    @media (max-width: 1050px) {
+      aside {
+        width: 178px;
+        padding: 23px 9px;
+      }
+      .logo {
+        font-size: 19px;
+      }
+      main {
+        margin-left: 178px;
+        padding: 24px 20px;
+      }
+      .metric {
+        padding: 0 16px;
+      }
+      th,
+      td {
+        padding: 12px 10px;
+      }
+      .metric b {
+        font-size: 25px;
+      }
+      nav button {
+        gap: 8px;
+        font-size: 13px;
+      }
+    }
+    @media (max-width: 800px) {
+      aside {
+        position: static;
+        width: auto;
+        padding: 12px 16px;
+        flex-direction: row;
+        align-items: center;
+        gap: 16px;
+        overflow: auto;
+      }
+      .logo {
+        margin: 0;
+      }
+      .kicker,
+      aside footer {
+        display: none;
+      }
+      nav {
+        display: flex;
+      }
+      nav button {
+        width: auto;
+        margin: 0;
+        padding: 9px;
+      }
+      main {
+        margin: 0;
+        padding: 20px 14px;
+      }
+      header {
+        margin-bottom: 18px;
+      }
+      h1 {
+        font-size: 22px;
+      }
+      .metrics {
+        grid-template-columns: 1fr 1fr;
+        row-gap: 20px;
+        padding: 18px 0;
+      }
+      .metric:nth-child(3) {
+        border: 0;
+      }
+      .plugin {
+        flex-wrap: wrap;
+      }
+      .plugin .end {
+        margin-left: 0;
+      }
+      .tracker {
+        position: static;
+        margin: auto;
+      }
+      .board {
+        margin: 0;
+        height: auto;
+        padding: 22px;
+      }
+      .board h2,
+      .board p {
+        display: none;
+      }
+      .filters small {
+        display: none;
+      }
+    }
+    #setup {
+      width: 580px;
+      padding: 0;
+      background: #151e2b;
+    }
+    #setup > header {
+      margin: 0;
+      padding: 19px 25px;
+      border-bottom: 1px solid var(--border);
+      background: #121a26;
+    }
+    #setup > header button {
+      padding: 5px;
+    }
+    #setup .body {
+      padding: 24px 26px 26px;
+    }
+    #setup h2 {
+      font-size: 22px;
+      letter-spacing: 0.5px;
+      outline: none;
+    }
+    #setup .body p {
+      font-size: 13px;
+      margin: 6px 0 16px;
+    }
+    .progress {
+      display: flex;
+      gap: 8px;
+      margin: 0 0 21px;
+    }
+    .progress span {
+      flex: 1;
+      font-size: 12px;
+      color: var(--muted);
+      padding-top: 6px;
+      border-top: 3px solid #334056;
+    }
+    .progress span.done {
+      color: var(--mint);
+      border-color: var(--mint);
+    }
+    .box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin: 14px 0;
+      background: #111925;
+    }
+    .box p:last-child,
+    #setup .box p:last-child {
+      margin-bottom: 0;
+    }
+    .box .field {
+      display: flex;
+      align-items: baseline;
+      gap: 15px;
+      margin-bottom: 9px;
+      line-height: 1.75;
+      font-size: 13px;
+    }
+    .box .field:last-child {
+      margin-bottom: 0;
+    }
+    .field small {
+      flex: 0 0 56px;
+    }
+    #setup label.check {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      cursor: pointer;
+      margin: 15px 0;
+      font-weight: 600;
+    }
+    #setup input[type="checkbox"] {
+      width: 17px;
+      height: 17px;
+      margin: 0;
+      accent-color: var(--mint);
+      padding: 0;
+    }
+    #setup input[type="text"] {
+      width: 100%;
+      margin: 7px 0;
+      cursor: text;
+    }
+    #setup .buttons {
+      display: flex;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 22px;
+    }
+    #setup .buttons > button {
+      padding: 9px 14px;
+    }
+    #setup .buttons .prev {
+      margin-right: auto;
+    }
+    #setup button:disabled {
+      opacity: 0.42;
+    }
+    #setup .choice {
+      background: #243845;
+      border: 1px solid #496675;
+      color: var(--fg);
+    }
+    .setting {
+      padding: 0 9px;
+      min-height: 36px;
+      font-size: 13px;
+    }
+    #notice:not(:empty) {
+      border-radius: 10px;
+      background: #183338;
+      border: 1px solid #28504e;
+      margin: 0 0 20px;
+      padding: 10px 15px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #notice button {
+      margin-left: auto;
+      background: transparent;
+      color: var(--mint);
+      border-color: #37615e;
+      font-size: 13px;
+    }
+    #setup ul {
+      line-height: 2;
+      color: #c3d0e3;
+      padding-left: 22px;
+      margin: 9px 0;
+    }
+    .release {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 13px;
+    }
+    .release b {
+      font-size: 18px;
+    }
+    #setup .settings-row {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      margin-top: 15px;
+    }
+    #setup .settings-row small {
+      display: block;
+    }
+    @media (max-width: 540px) {
+      #setup .body {
+        padding: 17px;
+      }
+      #setup > header {
+        padding: 13px 17px;
+      }
+      #setup .buttons > button {
+        flex: 1;
+      }
+      #setup .buttons .prev {
+        margin-right: 0;
+      }
+      #setup .buttons {
+        gap: 7px;
+      }
+    }
+  </style>
+  <aside>
+    <div class="logo">
+      <svg viewBox="0 0 32 32">
+        <path d="M2 7 15 2 23 23 10 28Z" fill="none" stroke="currentColor" stroke-width="2" />
+        <path d="M11 4 29 7 25 29 7 25Z" fill="currentColor" stroke="#121925" stroke-width="1.5" />
+        <path d="M18 10 21 16 16 21 13 15Z" fill="#121925" /></svg
+      >PisaDeck
+    </div>
+    <nav id="nav"></nav>
+    <footer>
+      <div class="status" id="status">正在加载…</div>
+      <button style="width: 100%" onclick="send('tray')">收至托盘</button>
+      <hr />
+      <div class="person">
+        <div class="avatar">P</div>
+        <div><b id="version"></b><br /><small>本地战绩</small></div>
+      </div>
+    </footer>
+  </aside>
+  <main>
+    <header>
+      <div class="row"><h1 id="title"></h1></div>
+      <div class="row">
+        <button class="setting" onclick="preferences()">版本与隐私</button
+        ><button onclick="send('settings')" id="enter">记牌设置</button>
+      </div>
+    </header>
+    <div id="notice"></div>
+    <section id="content"></section>
+  </main>
+  <dialog id="modal"></dialog>
+  <dialog id="setup" aria-labelledby="setupTitle"></dialog>
+  <div id="game"></div>
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const paths = {
+      history: "M4 10a8.6 8.6 0 1 1 1.5 7M4 4v6h6M12 7v5l3 2",
+      deck: "M4 6 13 2l2 4M4 6l4 14 2-1M11 6l10 2-3 14-10-2zM15 11l1 3-2 2-1-3z",
+      plug: "M8 3v5m8-5v5M5 8h14v2a7 7 0 0 1-14 0ZM12 17v4",
+      code: "m7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16",
+      square: "M3 9h18l-3-5H6zM5 9v11h14V9M9 20v-6h6v6",
+      arrow: "m9 6 6 6-6 6",
+      back: "m15 6-6 6 6 6",
+      ok: "m4 12 5 5L20 6",
+      close: "M5 5l14 14M5 19 19 5",
+      download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+      play: "M7 4v16l13-8Z",
+      rogue: "M6 17 20 3l-2 7-9 9M4 13l7 7m-5-3-3 4m15-4-4-4M9 8 4 3l1 6 2 2m13 2-7 7m5-3 3 4",
+      mage: "m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z",
+      warrior: "M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M12 7v10M8 10h8",
+      leaf: "M5 17Q1 5 21 3q0 18-13 16M3 22 16 9m-6 6v-4",
+      sun: "M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0",
+      target: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 12 22 2m-5 1v4h4",
+      heart: "M12 21 3 11C-1 2 9 1 12 7c3-6 13-5 9 4z",
+      flame: "M13 2c1 6-6 7-4 12-2-1-3-3-3-5-7 14 14 18 13 4 0-3-2-7-6-11z",
+      chart: "M4 19V9m8 10V4m8 15v-7",
+      clock: "M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 7v5l4 2",
+      star: "m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z",
+    };
+    function icon(k) {
+      return (
+        '<svg aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="' +
+        paths[k] +
+        '"/></svg>'
+      );
+    }
+    const names = ["历史战绩", "我的套牌", "套牌广场", "插件设置", "开发者模式"],
+      icons = ["history", "deck", "square", "plug", "code"];
+    const roles = {
+      未知: ["deck", "#a0b0c1"],
+      萨满祭司: ["mage", "#8caaff"],
+      死亡骑士: ["warrior", "#ed7c95"],
+      恶魔猎手: ["flame", "#82d193"],
+      潜行者: ["rogue", "#ffd271"],
+      法师: ["mage", "#81c9ff"],
+      战士: ["warrior", "#ff9285"],
+      德鲁伊: ["leaf", "#82d9a1"],
+      圣骑士: ["sun", "#ffb8ce"],
+      猎人: ["target", "#b2df83"],
+      牧师: ["heart", "#cad6ff"],
+      术士: ["flame", "#bc9aff"],
+    };
+    let decks = [],
+      rows = [],
+      lists = [];
+    function date(n) {
+      let d = new Date();
+      d.setDate(d.getDate() - n);
+      return [
+        d.getFullYear(),
+        String(d.getMonth() + 1).padStart(2, "0"),
+        String(d.getDate()).padStart(2, "0"),
+      ].join("-");
+    }
+    function when(r) {
+      return (r[0] === 0 ? "今天" : r[0] === 1 ? "昨天" : date(r[0]).replace("-", "/")) + "　" + r[1];
+    }
+    function badge(k, c, big = false) {
+      return '<span class="badge ' + (big ? "big" : "") + '" style="color:' + c + '">' + icon(k) + "</span>";
+    }
+    function role(n) {
+      return '<div class="cell">' + badge(...roles[n]) + n + "</div>";
+    }
+    let page = 0,
+      period = 0,
+      mode = "全部模式",
+      start = date(6),
+      end = date(0),
+      pg = 1,
+      only = -1,
+      tab = 0;
+    function go(n) {
+      page = n;
+      pg = 1;
+      only = -1;
+      render();
+      if (n === 3) send("scan");
+    }
+    function render() {
+      $("title").textContent = names[page];
+      $("nav").innerHTML = names
+        .map(
+          (n, i) =>
+            (i === 0
+              ? '<div class="kicker">游戏记录</div>'
+              : i === 3
+                ? '<div class="kicker">扩展与工具</div>'
+                : "") +
+            "<button " +
+            (i === 2 ? 'disabled title="暂未开放"' : 'onclick="go(' + i + ')"') +
+            ' class="' +
+            (page === i ? "active" : "") +
+            '">' +
+            icon(icons[i]) +
+            n +
+            (i === 2 ? "<small>暂未开放</small>" : "") +
+            "</button>",
+        )
+        .join("");
+
+      $("content").innerHTML =
+        page === 0 ? historyPage() : page === 1 ? deckPage() : page === 3 ? plugins() : developer();
+    }
+    function filters() {
+      return (
+        '<div class="filters"><select aria-label="时间范围" onchange="period=+this.value;pg=1;render()">' +
+        [
+          [0, "全部时间"],
+          [1, "今天"],
+          [7, "近 7 天"],
+          [30, "近 30 天"],
+          [-1, "自定义日期"],
+        ]
+          .map(
+            ([v, n]) =>
+              '<option value="' + v + '" ' + (period === v ? "selected" : "") + ">" + n + "</option>",
+          )
+          .join("") +
+        "</select>" +
+        (period === -1
+          ? '<input type="date" aria-label="开始日期" max="' +
+            end +
+            '" value="' +
+            start +
+            '" onchange="if(this.value){start=this.value;pg=1;render()}">至<input type="date" aria-label="结束日期" min="' +
+            start +
+            '" value="' +
+            end +
+            '" onchange="if(this.value){end=this.value;pg=1;render()}">'
+          : "") +
+        '<select aria-label="游戏模式" onchange="mode=this.value;pg=1;render()">' +
+        ["全部模式", "标准", "狂野", "幻变", "经典", "未知"]
+          .map((n) => "<option " + (mode === n ? "selected" : "") + ">" + n + "</option>")
+          .join("") +
+        "</select>" +
+        (only >= 0
+          ? '<button onclick="only=-1;pg=1;render()" class="active">' +
+            decks[only][0] +
+            icon("close") +
+            "</button>"
+          : "") +
+        '<button class="ghost" onclick="only=-1;period=30;mode=\'全部模式\';pg=1;render()">重置</button><small>' +
+        (page ? "按最近使用时间 ↓" : "按开局时间 ↓") +
+        "</small></div>"
+      );
+    }
+    function filtered() {
+      return rows.filter(
+        (r) =>
+          (only === -1 || only === r[2]) &&
+          (mode === "全部模式" || mode === decks[r[2]][2]) &&
+          (period === 0 || (period === -1 ? date(r[0]) >= start && date(r[0]) <= end : r[0] < period)),
+      );
+    }
+    function stats(a) {
+      let w = a.filter((r) => r[5] === 1).length,
+        l = a.filter((r) => r[5] === 0).length;
+      return [w, l, w + l ? ((100 * w) / (w + l)).toFixed(1) + "%" : "—"];
+    }
+    function result(v) {
+      return (
+        '<span class="result ' +
+        ["l", "", "t", "t"][v] +
+        '">' +
+        (v >= 2 ? "" : icon(v ? "ok" : "close")) +
+        ["失败", "胜利", "平局", "未知"][v] +
+        "</span>"
+      );
+    }
+    function historyPage() {
+      let a = filtered(),
+        [w, l, rate] = stats(a),
+        pages = Math.ceil(a.length / 8),
+        last = a.slice(0, 20).reverse();
+      pg = Math.max(1, Math.min(pages, pg));
+      return (
+        '<div class="metrics"><div class="metric"><span>对局场次</span><b>' +
+        a.length +
+        ' <span>场</span></b></div><div class="metric"><span>胜场 / 负场' +
+        (a.length > w + l ? " · 其他 " + (a.length - w - l) : "") +
+        '</span><b class="green">' +
+        w +
+        ' <span class="smallnum">/</span> <b class="red">' +
+        l +
+        '</b></b></div><div class="metric"><span>胜率</span><b>' +
+        rate +
+        '</b></div><div class="metric"><span>最近 ' +
+        last.length +
+        ' 场　·　从左到右</span><div class="streak">' +
+        last
+          .map(
+            (r) =>
+              '<i title="' +
+              when(r) +
+              " " +
+              ["失败", "胜利", "平局", "未知"][r[5]] +
+              '" class="' +
+              ["loss", "", "tie", "tie"][r[5]] +
+              '"></i>',
+          )
+          .join("") +
+        "</div></div></div>" +
+        filters() +
+        (!a.length
+          ? '<div class="panel empty">这个时间范围内没有匹配的对局</div>'
+          : '<div class="panel"><div class="records"><table><thead><tr>' +
+            ["开局时间", "模式", "我方职业", "对手职业", "先后手", "使用套牌", "结果", ""]
+              .map((n) => "<th>" + n + "</th>")
+              .join("") +
+            "</tr></thead><tbody>" +
+            a
+              .slice((pg - 1) * 8, pg * 8)
+              .map(
+                (r) =>
+                  '<tr tabindex="0" onkeydown="if(event.key===\'Enter\')this.click()" onclick="match(' +
+                  rows.indexOf(r) +
+                  ')"><td title="' +
+                  date(r[0]) +
+                  '">' +
+                  when(r) +
+                  '</td><td class="sub">' +
+                  decks[r[2]][2] +
+                  "</td><td>" +
+                  role(decks[r[2]][1]) +
+                  "</td><td>" +
+                  role(r[3]) +
+                  "</td><td>" +
+                  r[4] +
+                  "</td><td>" +
+                  decks[r[2]][0] +
+                  "</td><td>" +
+                  result(r[5]) +
+                  "</td><td>" +
+                  icon("arrow") +
+                  "</td></tr>",
+              )
+              .join("") +
+            '</tbody></table></div><div class="page"><small>共 ' +
+            a.length +
+            ' 场对局</small><button aria-label="上一页" onclick="pg--;render()" ' +
+            (pg <= 1 ? "disabled" : "") +
+            ">" +
+            icon("back") +
+            "</button>" +
+            pg +
+            " / " +
+            pages +
+            '<button aria-label="下一页" onclick="pg++;render()" ' +
+            (pg >= pages ? "disabled" : "") +
+            ">" +
+            icon("arrow") +
+            "</button></div></div>")
+      );
+    }
+    function popup(title, body) {
+      let m = $("modal");
+      m.innerHTML =
+        '<div class="between"><h2>' +
+        title +
+        '</h2><button class="ghost" aria-label="关闭" onclick="dismiss()">' +
+        icon("close") +
+        "</button></div>" +
+        body;
+      if (!m.open) m.showModal();
+    }
+    function dismiss() {
+      $("modal").close();
+    }
+    function match(i) {
+      let r = rows[i],
+        d = decks[r[2]];
+      popup(
+        "对局摘要",
+        result(r[5]) +
+          '<div class="detail">' +
+          [
+            ["开局时间", date(r[0]) + " " + r[1]],
+            ["先后手", r[4]],
+            ["我方职业", d[1]],
+            ["对手职业", r[3]],
+            ["使用套牌", d[0]],
+            ["模式", d[2]],
+          ]
+            .map(([k, v]) => "<div><small>" + k + "</small><strong>" + v + "</strong></div>")
+            .join("") +
+          '</div><button class="primary" onclick="deckDetail(' +
+          r[2] +
+          ')">查看套牌 ' +
+          icon("arrow") +
+          "</button>",
+      );
+    }
+    function deckPage() {
+      let a = filtered(),
+        ids = [...new Set(a.map((r) => r[2]))];
+      return (
+        filters() +
+        (ids.length
+          ? '<div class="grid">' +
+            ids
+              .map((i) => {
+                let [n, c, m] = decks[i],
+                  rs = a.filter((r) => r[2] === i),
+                  [w, l, rate] = stats(rs);
+                return (
+                  '<article class="panel pad deck" style="--accent:' +
+                  roles[c][1] +
+                  '"><div class="cell">' +
+                  badge(...roles[c], true) +
+                  "<div><h2>" +
+                  n +
+                  "</h2><small>" +
+                  c +
+                  " · " +
+                  m +
+                  '</small></div></div><hr><div class="row"><div><small>使用场次</small><br><strong>' +
+                  rs.length +
+                  '</strong></div><div><small>胜率</small><br><strong class="green">' +
+                  rate +
+                  '</strong></div></div><p class="note">最近使用　' +
+                  when(rs[0]) +
+                  '</p><div class="row"><button onclick="deckDetail(' +
+                  i +
+                  ')">查看牌表</button><button class="ghost" onclick="related(' +
+                  i +
+                  ')">关联战绩 ' +
+                  icon("arrow") +
+                  "</button></div></article>"
+                );
+              })
+              .join("") +
+            "</div>"
+          : '<div class="panel empty">筛选期间没有使用过符合条件的套牌</div>')
+      );
+    }
+    function related(i) {
+      dismiss();
+      page = 0;
+      only = i;
+      pg = 1;
+      render();
+    }
+    function cards(arr) {
+      return arr
+        .map(
+          ([v, n, q]) =>
+            '<div class="cardrow"><span class="cost">' +
+            v +
+            "</span>" +
+            n +
+            '<span class="qty">×' +
+            q +
+            "</span></div>",
+        )
+        .join("");
+    }
+
+    function esc(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#39;");
+    }
+    function send(action, options = {}) {
+      window.chrome.webview.postMessage({ action, ...options });
+    }
+    function deckDetail(i) {
+      popup(
+        decks[i][0] + " · " + decks[i][2],
+        (lists[i].length ? cards(lists[i]) : "<p>未匹配到完整牌表。</p>") +
+          '<hr><div class="row"><button class="primary" onclick="related(' +
+          i +
+          ')">查看关联战绩</button><button ' +
+          (decks[i][3] ? "" : "disabled") +
+          ' onclick="copyCode(' +
+          i +
+          ',this)">复制套牌代码</button></div>',
+      );
+    }
+    function copyCode(i, b) {
+      send("copy", { code: decks[i][3] });
+      b.textContent = "已复制";
+    }
+    function populate(games) {
+      let filterKey = decks[only]?.[4],
+        map = new Map();
+      rows = [];
+      decks = [];
+      lists = [];
+      for (const g of games) {
+        const key = [g.code || g.deckName, g.mode, g.mine].join("|");
+        if (!map.has(key)) {
+          map.set(key, decks.length);
+          decks.push([esc(g.deckName), g.mine, g.mode, g.code, key]);
+          lists.push(g.cards.map((c) => [c.cost ?? "?", esc(c.name), c.count]));
+        }
+        rows.push([
+          Math.round((Date.parse(date(0)) - Date.parse(g.started.slice(0, 10))) / 86400000),
+          g.started.slice(11, 19),
+          map.get(key),
+          g.other,
+          g.seat,
+          ["失败", "胜利", "平局", "未知"].indexOf(g.result),
+        ]);
+      }
+      only = map.get(filterKey) ?? -1;
+      render();
+    }
+    let extensions = [],
+      available = [],
+      catalog = "从项目发布页获取可用插件。",
+      scenario = 0,
+      debugLog = "选择包含 plugin.json 和 DLL 的本地目录。",
+      debugName = "";
+    function plugins() {
+      let body = tab
+        ? available
+            .map(
+              (a, i) =>
+                '<div class="plugin">' +
+                badge("plug", "#81c9ff", true) +
+                "<div><h3>" +
+                esc(a) +
+                '</h3><small>来自 CCryptog / PisaDeck · GitHub Releases</small></div><button class="end" onclick="sendDownload(' +
+                i +
+                ',this)">下载</button></div>',
+            )
+            .join("")
+        : extensions
+            .map(
+              (p, i) =>
+                '<div class="plugin">' +
+                badge("plug", "#6de1c1", true) +
+                "<div><h3>" +
+                esc(p.name) +
+                "</h3><small>" +
+                esc(p.author) +
+                " · " +
+                esc(p.version) +
+                '</small><p class="red">' +
+                esc(p.error) +
+                '</p></div><div class="end"><small>' +
+                (p.enabled !== p.active
+                  ? "重启后" + (p.enabled ? "启用" : "停用")
+                  : p.active
+                    ? "已启用"
+                    : "已关闭") +
+                '</small><button aria-label="切换插件" role="switch" aria-checked="' +
+                p.enabled +
+                '" class="switch ' +
+                (p.enabled ? "on" : "") +
+                '" ' +
+                (p.invalid ? "disabled" : "") +
+                ' onclick="toggle(' +
+                i +
+                ')"></button></div></div>',
+            )
+            .join("");
+      return (
+        '<div class="tabs">' +
+        ["已下载", "发现插件"]
+          .map(
+            (t, i) =>
+              '<button class="' +
+              (i === tab ? "active" : "ghost") +
+              '" onclick="tab=' +
+              i +
+              ';refreshPlugins()">' +
+              t +
+              "</button>",
+          )
+          .join("") +
+        '</div><div class="panel">' +
+        (body ||
+          '<div class="empty">' +
+            (tab ? esc(catalog) : "暂无插件。可前往「发现插件」或手动放入插件目录。") +
+            "</div>") +
+        '</div><p class="note">插件具备与主程序相同的本机权限。请仅启用可信来源的 DLL，开关变更将在重启后生效。</p><div class="row"><button onclick="refreshPlugins()">刷新</button><button onclick="openPlugins()">打开插件目录</button></div>'
+      );
+    }
+    function toggle(i) {
+      send("toggle", { fingerprint: extensions[i].fingerprint });
+    }
+    function openPlugins() {
+      send("openPlugins");
+    }
+    function refreshPlugins() {
+      catalog = "正在获取发布列表…";
+      render();
+      send(tab ? "catalog" : "scan");
+    }
+    function sendDownload(i, b) {
+      b.disabled = true;
+      b.textContent = "下载中…";
+      send("download", { name: available[i] });
+    }
+    function debugRun() {
+      send("debug", { scenario });
+    }
+    function developer() {
+      return (
+        '<div class="grid"><div class="panel pad"><h2>制作第一个 DLL 插件</h2><p>以「最后一张高亮」为例</p><div class="steps">' +
+        [
+          ["准备开发环境", "安装 .NET 10 SDK，创建 C# 类库项目。"],
+          ["引用插件契约", "引用 PisaDeck.Plugin.Abstractions.dll，实现初始化、牌表更新和结束回调。"],
+          ["编译与检查", "执行 dotnet build，准备 plugin.json 和入口 DLL。核对版本及依赖。"],
+          ["调试与分发", "用独立调试宿主测试后，将插件目录打包。"],
+        ]
+          .map(
+            ([t, d], i) =>
+              '<div class="cell"><span class="badge">' +
+              (i + 1) +
+              "</span><div><h3>" +
+              t +
+              "</h3><p>" +
+              d +
+              "</p></div></div>",
+          )
+          .join("") +
+        '</div><hr><div class="row"><button onclick="guide()">查看清单</button><button onclick="sdk()">获取开发包</button></div></div><div class="panel pad"><div class="between"><h2>调试控制台</h2><span class="tag">独立宿主</span></div><p class="note">' +
+        esc(debugName || "尚未选择插件") +
+        '</p><div class="row"><button onclick="chooseDebug()">选择插件</button><select aria-label="测试场景" onchange="scenario=+this.value">' +
+        ["抽牌", "回手再打", "奥秘揭示", "空牌表"]
+          .map(
+            (n, i) =>
+              '<option value="' + i + '" ' + (i === scenario ? "selected" : "") + ">" + n + "</option>",
+          )
+          .join("") +
+        '</select><button class="primary" onclick="debugRun()">' +
+        icon("play") +
+        '运行调试</button></div><div class="console" role="log">' +
+        esc(debugLog) +
+        '</div><button onclick="debugLog=String();render()">清空日志</button></div></div>'
+      );
+    }
+    function guide() {
+      popup(
+        "plugin.json 清单示意",
+        '<p class="note">清单、入口和依赖 DLL 放在同一目录。</p><div class="console">' +
+          JSON.stringify(
+            {
+              id: "pisa.lastcopy",
+              name: "最后一张高亮",
+              author: "pisa",
+              version: "1.0.0",
+              contractVersion: 1,
+              assembly: "CardHighlight.dll",
+              entryType: "CardHighlight.Highlight",
+            },
+            null,
+            2,
+          ) +
+          "</div>",
+      );
+    }
+    function sdk() {
+      send("releasePage");
+    }
+    function chooseDebug() {
+      send("chooseDebug");
+    }
+
+    const wizard = $("setup");
+    let version = "",
+      release = "",
+      upload = "unset",
+      reminder = "",
+      stageName = "",
+      installed = false;
+    let folder = "",
+      shortcut = true,
+      detected = "",
+      refuse = false,
+      logs = "",
+      notes = "",
+      published = "",
+      checkStatus = "可手动检查新版本";
+    const captions = {
+      unset: "未授权 · 仅本机",
+      local: "仅保存在本机",
+      allowed: "已记录分享意愿 · 当前仅本机",
+    };
+    function panel(name, caption, html) {
+      stageName = name;
+      wizard.innerHTML = `<header><div class="row"><b>PisaDeck</b><span class="tag demo">${caption}</span></div>
+        <button class="ghost" aria-label="关闭" onclick="exitPanel()">${icon("close")}</button></header>
+        <div class="body">${html}</div>`;
+      if (!wizard.open) wizard.showModal();
+      wizard.scrollTop = 0;
+      wizard.querySelector("h2").focus({ preventScroll: true });
+    }
+    function exitPanel() {
+      if (!installed) {
+        send("cancel");
+        return;
+      }
+      if (stageName === "release" && reminder === "new") {
+        reminder = "later";
+        send("later");
+      }
+      wizard.close();
+      stageName = "";
+      notice();
+    }
+    wizard.addEventListener("cancel", (e) => {
+      e.preventDefault();
+      exitPanel();
+    });
+    function notice() {
+      $("notice").innerHTML =
+        reminder === "new" && installed
+          ? `${icon("download")}<b>发现新版本 ${release}</b>
+        <small>可跳过，当前版本可继续使用</small><button onclick="showRelease()">查看更新内容</button>`
+          : "";
+    }
+    function steps(i) {
+      return (
+        '<div class="progress">' +
+        ["安装位置", "连接游戏", "数据选择"]
+          .map((t, j) => `<span class="${j <= i ? "done" : ""}">0${j + 1}　${t}</span>`)
+          .join("") +
+        "</div>"
+      );
+    }
+    function startInstall() {
+      refuse = false;
+      installPath();
+    }
+    function installPath() {
+      panel(
+        "install",
+        "安装向导",
+        steps(0) +
+          `
+        <h2 tabindex="-1" id="setupTitle">欢迎使用 PisaDeck</h2>
+        <p>${version}　·　Windows x64　·　安装到当前用户账户</p>
+        <label for="directory">安装目录</label>
+        <input id="directory" type="text" spellcheck="false" oninput="folder=this.value;$('nextStep').disabled=!folder.trim()">
+        <small>可以直接编辑路径，或使用默认位置。</small>
+        <label class="check"><input type="checkbox" id="shortcut" ${shortcut ? "checked" : ""} onchange="shortcut=this.checked">创建桌面快捷方式</label>
+        <div class="box"><small>程序按当前用户安装，战绩与设置独立保存在本机。更新时请先退出运行中的旧版本。</small></div>
+        <div class="buttons"><button class="ghost prev" onclick="exitPanel()">取消安装</button><button class="primary" id="nextStep" onclick="connectGame()">下一步 ${icon("arrow")}</button></div>`,
+      );
+      $("directory").value = folder;
+      $("nextStep").disabled = !folder.trim();
+    }
+    function connectGame() {
+      panel(
+        "connect",
+        "安装向导",
+        steps(1) +
+          `
+        <h2 tabindex="-1" id="setupTitle">连接炉石传说</h2>
+        <p>记牌器将读取游戏日志。安装在其他磁盘时，可以选择游戏目录或 Logs 文件夹。</p>
+        <div class="box"><div class="row">${badge(detected ? "ok" : "deck", detected ? "#6de1c1" : "#ffc979")}<b>${detected ? "已定位日志目录" : "暂未找到日志"}</b><span class="tag">只读</span></div>
+        <p>${detected ? esc(detected) : "可在安装后重新设置。找到日志前，记牌浮窗将保持隐藏。"}</p></div>
+        <div class="row"><button id="detect" onclick="send('pickLogs')">选择目录</button></div>
+        <div class="buttons"><button class="ghost prev" onclick="installPath()">上一步</button><button class="primary" onclick="dataChoice(true)" id="toChoice">${detected ? "下一步" : "稍后配置"} ${icon("arrow")}</button></div>`,
+      );
+    }
+    function dataChoice(first) {
+      panel(
+        "privacy",
+        first ? "安装向导" : "隐私设置",
+        (first ? steps(2) : "") +
+          `
+        <h2 tabindex="-1" id="setupTitle">是否分享对局摘要？</h2>
+        <p>分享有助于统计不同模式下的职业胜率。选择仅保存在本机仍可使用全部功能。</p>
+        <div class="box">
+          <div class="field"><small>接收方</small><span>PisaDeck 项目维护方的统计服务</span></div>
+          <div class="field"><small>分享内容</small><span>对局日期、游戏模式、先后手、胜负、双方初始职业</span></div>
+          <div class="field"><small>不会上传</small><span>昵称、账号、精确时间、套牌代码、出牌明细和原始日志</span></div>
+          <div class="field"><small>保留时间</small><span>拟保留单局摘要 30 天，之后只保留汇总统计。</span></div>
+        </div>
+        <small>仅分享同意后新开始且已完成的对局，不补传历史。可随时在「版本与隐私」撤回。统计服务尚未上线。本版只保存选择，不上传对局。启用服务前将重新确认。</small>
+        <label class="check"><input autocomplete="off" type="checkbox" id="refuse" ${refuse ? "checked" : ""} onchange="refuse=this.checked;$('accept').disabled=refuse">不同意上传我的对局数据</label>
+        <div class="buttons"><button class="ghost prev" onclick="${first ? "connectGame()" : "preferences()"}">返回</button>
+        <button class="choice" id="localOnly" onclick="saveChoice(false,${first})">仅保存在本机</button>
+        <button class="choice" id="accept" ${refuse ? "disabled" : ""} onclick="saveChoice(true,${first})">${first ? "同意上传并完成安装" : "同意上传"}</button></div>`,
+      );
+    }
+    function saveChoice(yes, first) {
+      if (yes && ($("refuse").checked || refuse)) return;
+      send(first ? "install" : "consent", { yes, folder, shortcut, logs });
+    }
+    function withdraw() {
+      send("consent", { yes: false });
+    }
+    function preferences() {
+      panel(
+        "prefs",
+        "设置",
+        `<h2 id="setupTitle" tabindex="-1">版本与隐私</h2>
+      <div class="settings-row"><div><b>PisaDeck ${version}</b><small>${esc(checkStatus)}</small></div><button id="manual" onclick="send('check');this.textContent='正在检查…'">检查更新</button></div>
+      <hr><div class="settings-row"><div><b>对局数据</b><small id="statusText">${captions[upload]}</small></div>${upload === "allowed" ? '<button id="revoke" onclick="withdraw()">撤回同意</button>' : '<button id="share" onclick="refuse=false;dataChoice(false)">查看分享选项</button>'}</div>
+      <p>统计服务尚未上线，本版不上传对局数据。版本检查与插件下载不附带战绩。</p>
+      <div class="buttons"><button class="primary" onclick="exitPanel()">完成</button></div>`,
+      );
+    }
+    function snooze(action) {
+      reminder = action;
+      send(action);
+      checkStatus = action === "skip" ? "已跳过 " + release : "已推迟提醒";
+      exitPanel();
+    }
+    function showRelease() {
+      panel(
+        "release",
+        "版本更新",
+        `<h2 tabindex="-1" id="setupTitle">发现新版 PisaDeck</h2>
+        <p>发布日期　${esc(published)}　·　Windows x64</p>
+        <div class="release"><b class="sub">${version}</b>${icon("arrow")}<b class="green">${release}</b><span class="tag">正式版</span></div>
+        <div class="box"><b>本次更新</b><p style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(notes)}</p></div>
+        <p>可以继续使用当前版本。稍后提醒将推迟 24 小时，跳过后不会自动提醒此版本，仍可手动检查。</p>
+        <div class="buttons"><button id="skipRelease" onclick="snooze('skip')">跳过此版本</button><button id="later" onclick="snooze('later')">稍后提醒</button><button class="primary" id="getRelease" onclick="send('releasePage')">查看并下载 ${icon("download")}</button></div>`,
+      );
+    }
+
+    window.chrome.webview.addEventListener("message", (e) => {
+      const m = e.data;
+      switch (m.type) {
+        case "init":
+          version = m.version;
+          $("version").textContent = "PisaDeck " + version;
+          upload = m.consent;
+          installed = m.installed;
+          folder = m.folder;
+          detected = m.logs;
+          if (!installed) startInstall();
+          else {
+            wizard.close();
+            stageName = "";
+          }
+          break;
+        case "logs":
+          logs = m.path;
+          detected = m.path;
+          connectGame();
+          break;
+        case "consent":
+          upload = m.value;
+          preferences();
+          break;
+        case "history":
+          populate(m.games);
+          break;
+        case "status":
+          $("status").textContent = m.text;
+          break;
+        case "plugins":
+          extensions = m.items;
+          if (page === 3) render();
+          break;
+        case "catalog":
+          available = m.items;
+          catalog = m.text;
+          if (page === 3) render();
+          break;
+        case "downloaded":
+          tab = 0;
+          render();
+          break;
+        case "debug":
+          debugName = m.name;
+          debugLog = m.text;
+          if (page === 4) render();
+          break;
+        case "update":
+          checkStatus = m.text;
+          if (m.tag) {
+            release = esc(m.tag);
+            published = m.date;
+            notes = m.notes;
+            reminder = "new";
+            notice();
+            if (m.manual) showRelease();
+          } else if (stageName === "prefs") preferences();
+          break;
+      }
+    });
+    render();
+    send("ready");
+  </script>
+</html>

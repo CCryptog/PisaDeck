@@ -1,0 +1,21 @@
+.build/
+**/bin/
+**/obj/
+dist/
+*.user
+*.log
+*.db
+*.db-*
+*.bak
+*.pfx
+*.key
+*.pem
+*.pdb
+*.dll
+*.exe
+settings.json
+.env
+.vs/
+# Local planning artifacts
+/PisaDeck-*.html
+/PisaDeck-*.md
