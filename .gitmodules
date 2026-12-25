@@ -1,0 +1,3 @@
+[submodule "vendor/PisaDeck-SDK"]
+	path = vendor/PisaDeck-SDK
+	url = https://github.com/CCryptog/PisaDeck-SDK.git

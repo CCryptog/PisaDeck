@@ -19,6 +19,8 @@ jobs:
       tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - name: Select existing tag for a release or recovery build
         id: version
         shell: pwsh
@@ -37,6 +39,7 @@ jobs:
         if: steps.version.outputs.tag != ''
         with:
           ref: refs/tags/${{ steps.version.outputs.tag }}
+          submodules: recursive
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
@@ -76,5 +79,7 @@ jobs:
         shell: pwsh
         run: |
           $files = (Get-ChildItem artifacts -File -Recurse).FullName
-          if ($files.Count -ne 4) { throw "Expected 4 release assets" }
+          if ($files.Count -ne 2 -and !($env:BUILD_TAG -eq "v0.2.0" -and $files.Count -eq 4)) {
+            throw "Unexpected number of release assets"
+          }
           gh release create $env:BUILD_TAG @files --verify-tag --title "PisaDeck $env:BUILD_TAG" --notes-file RELEASE.md

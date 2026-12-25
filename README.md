@@ -2,7 +2,9 @@
 
 pisa 开发的 Windows 炉石传说记牌工具，面向双人构筑对战。只读游戏日志，局中显示紧凑记牌浮窗，局外管理本机战绩、套牌与 DLL 插件。
 
-[下载最新正式版](https://github.com/CCryptog/PisaDeck/releases/latest) · [更新说明](RELEASE.md) · [插件开发指南](PLUGINS.md)
+[下载最新正式版](https://github.com/CCryptog/PisaDeck/releases/latest) · [更新说明](RELEASE.md) · [插件 SDK 与开发指南](https://github.com/CCryptog/PisaDeck-SDK) · [官方插件](https://github.com/CCryptog/PisaDeck-Plugins)
+
+客户端、SDK 和插件独立发布。v0.2.0 的原始附件仍在其发布页。当前主分支的「发现插件」从官方插件仓库读取最新正式版附件，「获取开发包」前往 SDK 发布页。客户端更新只检查本仓库。
 
 ## 安装和更新
 
@@ -47,9 +49,11 @@ Verbose=false
 
 ## 开发与验证
 
-Windows x64 和 .NET 10 SDK，推荐 PowerShell 7。
+Windows x64 和 .NET 10 SDK，推荐 PowerShell 7。项目通过 Git 子模块锁定 SDK 版本。首次克隆请使用以下命令，已克隆的项目在拉取主分支后运行 `git submodule update --init --recursive`。GitHub 自动生成的源码压缩包不包含子模块内容。
 
 ```powershell
+git clone --recurse-submodules https://github.com/CCryptog/PisaDeck.git
+cd PisaDeck
 dotnet run --project PisaDeck
 dotnet run --project Tests
 dotnet run --project Tests -- --ui
@@ -57,6 +61,6 @@ dotnet run --project Tests -- $env:HEARTHSTONE_LOGS
 ./tools/release.ps1
 ```
 
-Tests 默认运行合成日志测试。传入 Logs 根目录可回放完整的双人对局并校验重复导入。--ui 在独立临时目录测试 WebView2 引导。发布脚本构建并验证安装包、独立插件开发包和示例插件，输出到 dist 下的版本目录。更新项目版本和 RELEASE.md 后推送对应的 vX.Y.Z 标签即可触发发布工作流。
+Tests 默认运行合成日志测试。传入 Logs 根目录可回放完整的双人对局并校验重复导入。--ui 在独立临时目录测试 WebView2 引导。发布脚本使用固定版本的 SDK 模板验证插件加载，仅生成客户端安装包和校验文件，输出到 dist 下的版本目录。更新项目版本和 RELEASE.md 后推送对应的 vX.Y.Z 标签即可触发发布工作流。
 
 中文卡牌编号、名称与费用索引来自 [HearthstoneJSON](https://hearthstonejson.com/)。用 Python 3 运行 `python tools/cards.py` 更新离线索引后重新构建。炉石传说及游戏相关内容归原权利人所有，本项目为独立开发的非官方工具。

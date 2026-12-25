@@ -7,8 +7,10 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: recursive
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
       - run: dotnet run --project Tests -c Release
-      - run: dotnet build examples/CardHighlight -c Release
+      - run: dotnet build vendor/PisaDeck-SDK/Starter -c Release

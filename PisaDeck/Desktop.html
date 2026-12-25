@@ -1351,7 +1351,7 @@
                 badge("plug", "#81c9ff", true) +
                 "<div><h3>" +
                 esc(a) +
-                '</h3><small>来自 CCryptog / PisaDeck · GitHub Releases</small></div><button class="end" onclick="sendDownload(' +
+                '</h3><small>来自 CCryptog / PisaDeck-Plugins · GitHub Releases</small></div><button class="end" onclick="sendDownload(' +
                 i +
                 ',this)">下载</button></div>',
             )
@@ -1429,7 +1429,7 @@
     }
     function developer() {
       return (
-        '<div class="grid"><div class="panel pad"><h2>制作第一个 DLL 插件</h2><p>以「最后一张高亮」为例</p><div class="steps">' +
+        '<div class="grid"><div class="panel pad"><h2>制作第一个 DLL 插件</h2><p>以 SDK 的「多张提示」模板为例</p><div class="steps">' +
         [
           ["准备开发环境", "安装 .NET 10 SDK，创建 C# 类库项目。"],
           ["引用插件契约", "引用 PisaDeck.Plugin.Abstractions.dll，实现初始化、牌表更新和结束回调。"],
@@ -1469,13 +1469,13 @@
         '<p class="note">清单、入口和依赖 DLL 放在同一目录。</p><div class="console">' +
           JSON.stringify(
             {
-              id: "pisa.lastcopy",
-              name: "最后一张高亮",
+              id: "pisa.starter",
+              name: "多张提示 · 开发模板",
               author: "pisa",
               version: "1.0.0",
               contractVersion: 1,
-              assembly: "CardHighlight.dll",
-              entryType: "CardHighlight.Highlight",
+              assembly: "PisaStarter.dll",
+              entryType: "PisaStarter.Starter",
             },
             null,
             2,
@@ -1484,7 +1484,7 @@
       );
     }
     function sdk() {
-      send("releasePage");
+      send("sdkPage");
     }
     function chooseDebug() {
       send("chooseDebug");

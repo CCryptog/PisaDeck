@@ -1,4 +1,6 @@
 .build/
+# Independent repositories, including private workspaces. Never stage them here.
+/repositories/
 **/bin/
 **/obj/
 dist/

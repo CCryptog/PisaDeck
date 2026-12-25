@@ -13,7 +13,7 @@
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.3537.50" />
     <PackageReference Include="Microsoft.Data.Sqlite.Core" Version="10.0.9" />
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />
-    <ProjectReference Include="../Plugin.Abstractions/Plugin.Abstractions.csproj" />
+    <ProjectReference Include="../vendor/PisaDeck-SDK/Plugin.Abstractions/Plugin.Abstractions.csproj" />
     <EmbeddedResource Include="Desktop.html" />
     <EmbeddedResource Include="cards.tsv" />
   </ItemGroup>

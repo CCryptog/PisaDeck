@@ -19,6 +19,7 @@ public partial class MainWindow : Window
     List<Extension> plugins=[];
     CancellationTokenSource? active;
     Release? latest;
+    Asset[] catalog=[];
     Snapshot current=Snapshot.Empty;
     string debugFolder="";
     bool inGame,restore,started,closed,checking;
@@ -138,6 +139,7 @@ public partial class MainWindow : Window
                     }
                     break;
                 case "check":await Check(true);break;
+                case "sdkPage":Open(Release.SdkPage);break;
                 case "releasePage":
                     Open(Release.Repo+"/releases/"+(latest?.Newer==true?"tag/"+Uri.EscapeDataString(latest.Tag):"latest"));break;
                 case "skip" when latest!=null:
@@ -150,13 +152,15 @@ public partial class MainWindow : Window
                 case "catalog":
                     try
                     {
-                        latest=await Release.Latest();
-                        Post(new{type="catalog",items=latest?.Plugins.Select(x=>x.Name).ToArray()??[],text="当前发布没有插件附件。"});
+                        catalog=[];
+                        var listing=await Release.Catalog();
+                        catalog=listing?.Plugins.Where(Release.IsCatalogAsset).ToArray()??[];
+                        Post(new{type="catalog",items=catalog.Select(x=>x.Name).ToArray(),text="当前发布没有可验证的插件附件。"});
                     }
                     catch(Exception ex){Post(new{type="catalog",items=Array.Empty<string>(),text=ex.Message});}
                     break;
                 case "download":
-                    var asset=latest?.Plugins.FirstOrDefault(x=>x.Name==Get("name"))??throw new InvalidOperationException("请刷新插件目录。");
+                    var asset=catalog.FirstOrDefault(x=>x.Name==Get("name"))??throw new InvalidOperationException("请刷新插件目录。");
                     await Release.Download(asset);
                     Scan();Post(new{type="downloaded"});break;
                 case "chooseDebug":

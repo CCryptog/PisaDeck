@@ -1,9 +1,0 @@
-{
-  "id":"pisa.lastcopy",
-  "name":"最后一张高亮",
-  "version":"1.0.0",
-  "author":"pisa",
-  "contractVersion":1,
-  "assembly":"CardHighlight.dll",
-  "entryType":"CardHighlight.Highlight"
-}

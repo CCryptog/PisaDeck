@@ -57,6 +57,12 @@ static class Checks
         var update = new Release("v0.10.0","",DateTime.UtcNow,false,false,[]);
         Expect(update.Newer && !update.Notify(new Settings(Skip:update.Tag)), "semantic version skip");
         Expect(!(update with {Prerelease=true}).Newer && !(update with {Draft=true}).Newer,"release filtering");
+        const string zip = "PisaDeck.Plugin.CardHighlight.zip";
+        const string path = "/releases/download/v1.0.0/" + zip;
+        var plugin = new Asset(zip,"sha256:" + new string('0',64),1024,Release.PluginRepo+path);
+        Expect(Release.IsCatalogAsset(plugin), "catalog package");
+        Expect(!Release.IsCatalogAsset(plugin with { Url=Release.Repo+path }) &&
+               !Release.IsCatalogAsset(plugin with { Digest=null }), "reject wrong repo or missing digest");
         Expect(new Settings().Consent=="unset" && new Settings().WithConsent(true).WithConsent(false).Consent=="local","privacy choices");
         var metadata=new MatchInfo { Local=2 };
         metadata.Header("GameState.DebugPrintGame() - PlayerID=2, PlayerName=Example");
