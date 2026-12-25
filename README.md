@@ -1,6 +1,5 @@
-# PisaDeck · 皮萨记牌器
-
-pisa 开发的 Windows 炉石传说记牌工具，面向双人构筑对战。只读游戏日志，局中显示紧凑记牌浮窗，局外管理本机战绩、套牌与 DLL 插件。
+# PisaDeck
+ Windows 炉石传说记牌工具，面向双人构筑对战。只读游戏日志，局中显示紧凑记牌浮窗，局外管理本机战绩、套牌与 DLL 插件。
 
 [下载最新正式版](https://github.com/CCryptog/PisaDeck/releases/latest) · [更新说明](RELEASE.md) · [插件开发指南](PLUGINS.md)
 
