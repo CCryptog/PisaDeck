@@ -2,38 +2,69 @@ name: Windows release
 on:
   push:
     tags: ["v*"]
+    branches: [main]
+    paths: [".github/release-tag"]
   workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag (empty for a build without publishing)"
+        required: false
+        type: string
 permissions:
   contents: read
 jobs:
   package:
     runs-on: windows-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      - name: Select existing tag for a release or recovery build
+        id: version
+        shell: pwsh
+        env:
+          REQUESTED_TAG: ${{ inputs.tag }}
+        run: |
+          $tag = $env:REQUESTED_TAG
+          if ($env:GITHUB_REF_TYPE -eq "tag") {
+            $tag = $env:GITHUB_REF_NAME
+          } elseif ($env:GITHUB_EVENT_NAME -eq "push") {
+            $tag = (Get-Content -Raw .github/release-tag).Trim()
+          }
+          if ($tag -and $tag -notmatch '^v[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid version tag' }
+          "tag=$tag" >> $env:GITHUB_OUTPUT
+      - uses: actions/checkout@v4
+        if: steps.version.outputs.tag != ''
+        with:
+          ref: refs/tags/${{ steps.version.outputs.tag }}
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
       - name: Build, test and package
         shell: pwsh
         run: |
-          if ($env:GITHUB_REF_TYPE -eq "tag") {
-            ./tools/release.ps1 -Tag $env:GITHUB_REF_NAME
+          if ($env:BUILD_TAG) {
+            ./tools/release.ps1 -Tag $env:BUILD_TAG
           } else {
             ./tools/release.ps1
           }
+        env:
+          BUILD_TAG: ${{ steps.version.outputs.tag }}
       - uses: actions/upload-artifact@v4
         with:
           name: PisaDeck
           path: dist/v*/*
           if-no-files-found: error
   release:
-    if: github.ref_type == 'tag'
+    if: needs.package.outputs.tag != ''
     needs: package
     runs-on: windows-latest
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ needs.package.outputs.tag }}
       - uses: actions/download-artifact@v4
         with:
           name: PisaDeck
@@ -41,8 +72,9 @@ jobs:
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          BUILD_TAG: ${{ needs.package.outputs.tag }}
         shell: pwsh
         run: |
           $files = (Get-ChildItem artifacts -File -Recurse).FullName
           if ($files.Count -ne 4) { throw "Expected 4 release assets" }
-          gh release create $env:GITHUB_REF_NAME @files --verify-tag --title "PisaDeck $env:GITHUB_REF_NAME" --notes-file RELEASE.md
+          gh release create $env:BUILD_TAG @files --verify-tag --title "PisaDeck $env:BUILD_TAG" --notes-file RELEASE.md
