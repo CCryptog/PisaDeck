@@ -2,17 +2,27 @@ using PisaDeck;
 using System.IO;
 class Program
 {
+    static IEnumerable<string> Lines(string path)
+    {
+        using var stream = File.Open(path,FileMode.Open,FileAccess.Read,FileShare.ReadWrite|FileShare.Delete);
+        using var reader = new StreamReader(stream);
+        while (reader.ReadLine() is { } line) yield return line;
+    }
+
     [STAThread]
     static void Main(string[] args)
     {
         if (args is ["--ui"]) { DesktopChecks.Run(); return; }
+        if (args is ["--local-package",var zip]) { ReleaseChecks.LocalPackage(zip); return; }
+        ReleaseChecks.Run().GetAwaiter().GetResult();
         Checks.Run();
         if (args.Length == 0) return;
-        int games = 0, total = 0, unknown = 0, turns = 0, mismatch = 0;
+        int games = 0, total = 0, unknown = 0, turns = 0, mismatch = 0, bottomTurns = 0, pending = 0;
+        int costSamples = 0, aligned = 0;
         foreach (var p in Directory.GetFiles(args[0], "Power.log", SearchOption.AllDirectories).Order())
         {
             var d = Path.Combine(Path.GetDirectoryName(p)!, "Decks.log");
-            var tracker = new Tracker(new DeckLog(File.Exists(d) ? File.ReadLines(d) : []));
+            var tracker = new Tracker(new DeckLog(File.Exists(d) ? Lines(d) : []));
             int plays = 0;
             void Report()
             {
@@ -29,7 +39,7 @@ class Program
                 plays = 0;
             }
             Console.WriteLine(Path.GetFileName(Path.GetDirectoryName(p)));
-            foreach (var line in File.ReadLines(p))
+            foreach (var line in Lines(p))
             {
                 if (line.Contains("GameState.DebugPrintPower()"))
                 {
@@ -37,6 +47,9 @@ class Program
                     {
                         var current = tracker.State();
                         turns++;
+                        if (current.Bottom.Length > 0) bottomTurns++;
+                        foreach (var slot in current.Bottom)
+                            Checks.Expect(current.Cards.Any(x=>x.Card.Id==slot.Card.Id && x.Count>=slot.Count), "bottom subset");
                         if (current.Note.Contains("不完全吻合"))
                         {
                             mismatch++;
@@ -48,17 +61,28 @@ class Program
                     if (line.Contains("BlockType=PLAY ") && line.Split(" EffectCardId=")[0].Contains("zone=HAND ")) plays++;
                 }
                 tracker.Read(line);
+                if(line.Contains("GameState.DebugPrintPower()") && line.Contains("cardId=GDB_142 ") &&
+                    line.Contains(" tag=COST value=") && int.TryParse(line.Split("value=").Last(),out int cost))
+                {
+                    var stats=tracker.State().Stats;
+                    if(!stats.Hand.Any(c=>c.Id=="GDB_142" && c.Cost==cost))continue;
+                    costSamples++;
+                    if(Math.Max(0,100-stats.Drawn-stats.Played-stats.Destroyed)==cost)aligned++;
+                    else Console.WriteLine($"Hand cost {cost}, drawn {stats.Drawn}, played {stats.Played}, destroyed {stats.Destroyed}");
+                }
             }
+            if (tracker.State().Phase=="playing") pending++;
             Report();
         }
-        Console.WriteLine($"{games} games, {total} plays, {unknown} unknown, {turns} turn transitions, {mismatch} mismatches");
+        Console.WriteLine($"Ceaseless base estimate matched {aligned}/{costSamples} reported hand costs");
+        Console.WriteLine($"{games} games, {total} plays, {unknown} unknown, {turns} turn transitions, {mismatch} mismatches, {bottomTurns} turns with known bottom");
         var tmp = Directory.CreateTempSubdirectory("pisa-history-");
         try
         {
             var h = new History(Path.Combine(tmp.FullName,"test.db"));
             h.Import(args[0],default);
             h.Import(args[0],default);
-            Checks.Expect(h.All().Length==games,"import twice");
+            Checks.Expect(h.All().Length==games-pending,"import twice");
         }
         finally {tmp.Delete(true);}
     }

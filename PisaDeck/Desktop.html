@@ -207,7 +207,8 @@
     main {
       margin-left: 214px;
       padding: 30px clamp(22px, 3.8vw, 68px) 55px;
-      max-width: 1580px;
+      min-width: 0;
+      overflow-wrap: anywhere;
     }
     header {
       margin-bottom: 28px;
@@ -416,9 +417,44 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
-      gap: 16px;
+      gap: clamp(14px, 1.3vw, 26px);
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, clamp(288px, 21vw, 370px)), 1fr));
     }
+    .grid > *, .cell > div, .plugin > div, .between h2, .field span { min-width: 0; }
+    .deck { display: flex; flex-direction: column; }
+    .deck hr { width: 100%; }
+    .deck .cell { flex: 1; align-items: flex-start; }
+    .deck .row:last-child { justify-content: space-between; gap: 6px; }
+    .deck .row:last-child button { padding-inline: 10px; }
+    .workspace {
+      grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+      align-items: start;
+    }
+    .workspace > .panel:last-child { display: flex; flex-direction: column; }
+    .workspace .console {
+      height: clamp(180px, calc(100vh - 395px), 900px);
+      min-width: 0;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .workspace button:last-child { align-self: flex-start; }
+    .workspace .row { gap: 8px; }
+    .workspace .steps p { margin: 4px 0 0; }
+    .plugin-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr));
+      gap: 12px;
+    }
+    .plugin-list > .empty, .plugin {
+      border: 1px solid var(--border);
+      background: var(--box);
+      border-radius: 12px;
+    }
+    .plugin-list > .empty { grid-column: 1 / -1; }
+    .plugin > div:nth-child(2) { flex: 1; }
+    .plugin .end { flex: none; }
+    .plugin p:empty { display: none; }
+    .compact-tray { display: none; }
     .pad {
       padding: 22px;
     }
@@ -451,9 +487,6 @@
       display: flex;
       align-items: center;
       gap: 16px;
-    }
-    .plugin + .plugin {
-      border-top: 1px solid var(--border);
     }
     .plugin p {
       font-size: 13px;
@@ -517,10 +550,32 @@
       color: var(--fg);
       padding: 24px;
       border-radius: 15px;
-      width: 470px;
-      max-width: 92vw;
-      max-height: 88vh;
+      width: clamp(440px, 36vw, 620px);
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+      overflow: auto;
+      overflow-wrap: anywhere;
+      overscroll-behavior: contain;
       box-shadow: 0 22px 110px #0006;
+    }
+    #modal > .between {
+      position: sticky;
+      top: -24px;
+      background: var(--box);
+      padding: 18px 0 12px;
+      margin-top: -18px;
+      z-index: 1;
+    }
+    #modal:has(.cards) { width: clamp(690px, 65vw, 1120px); }
+    .cards { columns: 300px 3; column-gap: 14px; }
+    .cards .cardrow { break-inside: avoid; }
+    .deck-actions {
+      position: sticky;
+      bottom: -24px;
+      background: var(--box);
+      border-top: 1px solid var(--border);
+      padding: 14px 0 18px;
+      margin: 12px 0 -18px;
     }
     dialog::backdrop {
       background: #060a13b8;
@@ -557,12 +612,13 @@
       border-radius: 5px;
       background: #1b2736;
       margin-bottom: 3px;
-      height: 32px;
+      min-height: 32px;
       font-size: 13px;
       overflow: hidden;
     }
+    .cost, .qty { flex-shrink: 0; }
     .cost {
-      height: 100%;
+      align-self: stretch;
       width: 32px;
       background: #263f5a;
       color: #a9d8ff;
@@ -644,7 +700,7 @@
         font-size: 13px;
       }
     }
-    @media (max-width: 800px) {
+    @media (max-width: 960px) {
       aside {
         position: static;
         width: auto;
@@ -687,12 +743,6 @@
       .metric:nth-child(3) {
         border: 0;
       }
-      .plugin {
-        flex-wrap: wrap;
-      }
-      .plugin .end {
-        margin-left: 0;
-      }
       .tracker {
         position: static;
         margin: auto;
@@ -710,12 +760,85 @@
         display: none;
       }
     }
+    main.history {
+      padding-bottom: 14px;
+    }
+    .history .metrics {
+      grid-template-columns: 1fr 1.15fr 1fr 1.9fr;
+    }
+    .history .metric { min-width: 0; }
+    .history .metric:nth-child(3) { border-left: 1px solid var(--border); }
+    .history .streak i { max-width: 5%; }
+    .records table { table-layout: fixed; }
+    .records td, .records th {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      padding-inline: clamp(8px, 1.15vw, 22px);
+    }
+    .records th:nth-child(1) { width: 20%; }
+    .records th:nth-child(2) { width: 8%; }
+
+    .records th:nth-child(3), .records th:nth-child(4) { width: 13%; }
+    .records th:nth-child(5) { width: 9%; }
+    .records th:nth-child(7) { width: max(106px, 10%); }
+    .records th:nth-child(8) { width: 48px; }
+    .records td:last-child { padding-left: 0; }
+    .records time span { margin-left: 10px; }
+    .detail strong { overflow-wrap: anywhere; }
+    @media (min-width: 1700px) {
+      .records td { font-size: 15px; }
+      .records th, .metric span, .page small { font-size: 14px; }
+      .history .metric { padding-inline: 2vw; }
+    }
+    @media (max-width: 1290px) {
+      .history .metric { padding-inline: 14px; }
+      .history .metric b { font-size: 24px; }
+      .records th, .records td { padding: 8px; }
+      .records th:first-child, .records td:first-child { padding-left: 14px; }
+      .records th:nth-child(1) { width: 108px; }
+      .records th:nth-child(2) { width: 56px; }
+
+      .records th:nth-child(3), .records th:nth-child(4) { width: 88px; }
+      .records th:nth-child(5) { width: 63px; }
+      .records th:nth-child(7) { width: 80px; }
+      .records th:nth-child(8) { width: 27px; }
+      .records time { display: block; line-height: 17px; }
+      .records time span { display: block; margin: 0; color: var(--muted); font-size: 12px; }
+      .records .result { padding-inline: 8px; }
+    }
+    @media (max-width: 960px) {
+      aside { padding: 8px 12px; gap: 10px; }
+      nav { flex: 1; justify-content: space-between; }
+      nav button { padding: 8px 6px; }
+      nav small { display: none; }
+    }
+    @media (max-height: 760px) {
+      main.history { padding-top: 12px; padding-bottom: 8px; }
+      .history header, .history .metrics, .history .filters { margin-bottom: 12px; }
+      .history .metrics { padding: 10px 0; }
+      .history .metric { gap: 1px; }
+      .history .metric b, .history .streak { line-height: 29px; height: 29px; }
+      .history .metric b { font-size: 23px; }
+      .history .page, .records td, .records th { padding-block: 6px; }
+      aside footer { padding-top: 12px; }
+      aside .logo { margin-bottom: 8px; }
+      aside .kicker { margin-top: 8px; }
+    }
+    @media (max-width: 710px) {
+      .history .metrics { grid-template-columns: 1fr 1fr; gap: 8px 0; }
+      .history .metric:nth-child(3) { border: 0; }
+      .records table { min-width: 590px; }
+      nav button svg { display: none; }
+    }
     #setup {
-      width: 580px;
+      width: clamp(580px, 40vw, 710px);
       padding: 0;
       background: #151e2b;
     }
     #setup > header {
+      position: sticky;
+      top: 0;
+      z-index: 1;
       margin: 0;
       padding: 19px 25px;
       border-bottom: 1px solid var(--border);
@@ -724,6 +847,7 @@
     #setup > header button {
       padding: 5px;
     }
+    #setup > header .row svg { width: 26px; height: 26px; }
     #setup .body {
       padding: 24px 26px 26px;
     }
@@ -803,7 +927,12 @@
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-      margin-top: 22px;
+      position: sticky;
+      bottom: 0;
+      padding: 14px 0;
+      margin: 12px 0 -14px;
+      background: #151e2b;
+      border-top: 1px solid var(--border);
     }
     #setup .buttons > button {
       padding: 9px 14px;
@@ -868,6 +997,57 @@
     #setup .settings-row small {
       display: block;
     }
+    @media (min-width: 1700px) {
+      main:not(.history), .pad p, .pad .note, .plugin p, .plugin small, .workspace .console { font-size: 15px; }
+      .pad { padding: 26px; }
+      .steps { gap: 26px; }
+    }
+    @media (max-width: 1150px) {
+      .pad { padding: 16px; }
+      .workspace { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+      .workspace .row button, .workspace .row select { padding-inline: 9px; }
+      .workspace .steps { gap: 12px; margin-top: 16px; }
+      .workspace .console { margin-block: 12px; padding: 12px; }
+    }
+    @media (max-width: 960px) {
+      .compact-tray { display: flex; padding: 6px 9px; font-size: 12px; }
+      .logo { margin: 0; gap: 5px; font-size: 17px; }
+      nav button { gap: 5px; }
+    }
+    @media (max-height: 760px) {
+      main:not(.history) { padding-top: 12px; padding-bottom: 14px; }
+      main:not(.history) header, .filters { margin-bottom: 12px; }
+      .logo { margin-bottom: 0; }
+      .pad { padding: 15px; }
+      .plugin { padding: 14px; }
+      .tabs { padding-bottom: 12px; }
+      .deck hr, .workspace hr { margin-block: 10px; }
+      .workspace .steps { gap: 10px; margin-top: 12px; }
+      .workspace .steps p { line-height: 1.55; }
+      .workspace .console { height: max(130px, calc(100vh - 345px)); min-height: 130px; }
+      #setup .body { padding: 14px 20px; }
+      #setup > header { padding: 9px 20px; }
+      #setup .progress { margin-bottom: 10px; }
+      #setup .box { margin: 10px 0; padding: 10px 13px; }
+      #setup .body p, #setup label.check { margin-block: 7px; }
+      #setup .buttons { padding-block: 9px; }
+      #setup .field { margin-bottom: 4px; }
+    }
+    @media (max-height: 570px) {
+      .workspace .pad { padding: 12px; }
+      .workspace .steps { gap: 7px; margin-top: 8px; }
+      .workspace .steps p { margin-top: 1px; line-height: 1.45; }
+      .workspace .pad > p { line-height: 1.5; margin-block: 4px; }
+      .workspace .row button { padding-block: 6px; }
+    }
+    @media (max-width: 730px) {
+      .workspace { grid-template-columns: minmax(0, 1fr); }
+      .plugin { padding: 12px; gap: 10px; }
+      nav button svg { display: none; }
+      aside { flex-wrap: wrap; }
+      nav { order: 1; flex-basis: 100%; flex-wrap: wrap; }
+      .compact-tray { margin-left: auto; }
+    }
     @media (max-width: 540px) {
       #setup .body {
         padding: 17px;
@@ -888,13 +1068,10 @@
   </style>
   <aside>
     <div class="logo">
-      <svg viewBox="0 0 32 32">
-        <path d="M2 7 15 2 23 23 10 28Z" fill="none" stroke="currentColor" stroke-width="2" />
-        <path d="M11 4 29 7 25 29 7 25Z" fill="currentColor" stroke="#121925" stroke-width="1.5" />
-        <path d="M18 10 21 16 16 21 13 15Z" fill="#121925" /></svg
-      >PisaDeck
+      <!-- PisaDeck.svg -->PisaDeck
     </div>
     <nav id="nav"></nav>
+    <button class="compact-tray" onclick="send('tray')">收至托盘</button>
     <footer>
       <div class="status" id="status">正在加载…</div>
       <button style="width: 100%" onclick="send('tray')">收至托盘</button>
@@ -933,14 +1110,6 @@
       close: "M5 5l14 14M5 19 19 5",
       download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
       play: "M7 4v16l13-8Z",
-      rogue: "M6 17 20 3l-2 7-9 9M4 13l7 7m-5-3-3 4m15-4-4-4M9 8 4 3l1 6 2 2m13 2-7 7m5-3 3 4",
-      mage: "m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z",
-      warrior: "M12 2 3 6v5q1 7 9 11 8-4 9-11V6Z M12 7v10M8 10h8",
-      leaf: "M5 17Q1 5 21 3q0 18-13 16M3 22 16 9m-6 6v-4",
-      sun: "M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2M7 12a5 5 0 1 1 10 0 5 5 0 1 1-10 0",
-      target: "M3 12a9 9 0 1 0 18 0 9 9 0 1 0-18 0M8 12a4 4 0 1 0 8 0 4 4 0 1 0-8 0M12 12 22 2m-5 1v4h4",
-      heart: "M12 21 3 11C-1 2 9 1 12 7c3-6 13-5 9 4z",
-      flame: "M13 2c1 6-6 7-4 12-2-1-3-3-3-5-7 14 14 18 13 4 0-3-2-7-6-11z",
       chart: "M4 19V9m8 10V4m8 15v-7",
       clock: "M12 3a9 9 0 1 1 0 18 9 9 0 1 1 0-18M12 7v5l4 2",
       star: "m12 2 3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1Z",
@@ -954,19 +1123,19 @@
     }
     const names = ["历史战绩", "我的套牌", "套牌广场", "插件设置", "开发者模式"],
       icons = ["history", "deck", "square", "plug", "code"];
-    const roles = {
-      未知: ["deck", "#a0b0c1"],
-      萨满祭司: ["mage", "#8caaff"],
-      死亡骑士: ["warrior", "#ed7c95"],
-      恶魔猎手: ["flame", "#82d193"],
-      潜行者: ["rogue", "#ffd271"],
-      法师: ["mage", "#81c9ff"],
-      战士: ["warrior", "#ff9285"],
-      德鲁伊: ["leaf", "#82d9a1"],
-      圣骑士: ["sun", "#ffb8ce"],
-      猎人: ["target", "#b2df83"],
-      牧师: ["heart", "#cad6ff"],
-      术士: ["flame", "#bc9aff"],
+    const accents = {
+      未知: "#a0b0c1",
+      萨满祭司: "#8caaff",
+      死亡骑士: "#ed7c95",
+      恶魔猎手: "#82d193",
+      潜行者: "#ffd271",
+      法师: "#81c9ff",
+      战士: "#ff9285",
+      德鲁伊: "#82d9a1",
+      圣骑士: "#ffb8ce",
+      猎人: "#b2df83",
+      牧师: "#cad6ff",
+      术士: "#bc9aff",
     };
     let decks = [],
       rows = [],
@@ -981,14 +1150,12 @@
       ].join("-");
     }
     function when(r) {
-      return (r[0] === 0 ? "今天" : r[0] === 1 ? "昨天" : date(r[0]).replace("-", "/")) + "　" + r[1];
+      return (r[0] === 0 ? "今天" : r[0] === 1 ? "昨天" : date(r[0]).replaceAll("-", "/")) + "　" + r[1];
     }
     function badge(k, c, big = false) {
       return '<span class="badge ' + (big ? "big" : "") + '" style="color:' + c + '">' + icon(k) + "</span>";
     }
-    function role(n) {
-      return '<div class="cell">' + badge(...roles[n]) + n + "</div>";
-    }
+
     let page = 0,
       period = 0,
       mode = "全部模式",
@@ -1026,8 +1193,11 @@
         )
         .join("");
 
+      document.querySelector("main").classList.toggle("history", page === 0);
       $("content").innerHTML =
         page === 0 ? historyPage() : page === 1 ? deckPage() : page === 3 ? plugins() : developer();
+      firstVisible = (pg - 1) * pageSize;
+      fitHistory();
     }
     function filters() {
       return (
@@ -1095,10 +1265,25 @@
         "</span>"
       );
     }
+    let pageSize = 8, firstVisible = 0;
+    function fitHistory() {
+      if (page !== 0) return;
+      const row = document.querySelector(".records tbody tr");
+      if (!row) return;
+      const rect = row.getBoundingClientRect();
+      const available = innerHeight - (rect.top + scrollY) - document.querySelector(".page").offsetHeight;
+      const size = Math.max(3, Math.floor((available - (innerHeight <= 760 ? 10 : 16)) / rect.height));
+      if (size === pageSize) return;
+      pageSize = size;
+      pg = 1 + Math.floor(firstVisible / size);
+      $("content").innerHTML = historyPage();
+    }
+    window.addEventListener("resize", fitHistory);
+    new ResizeObserver(fitHistory).observe($("notice"));
     function historyPage() {
       let a = filtered(),
         [w, l, rate] = stats(a),
-        pages = Math.ceil(a.length / 8),
+        pages = Math.ceil(a.length / pageSize),
         last = a.slice(0, 20).reverse();
       pg = Math.max(1, Math.min(pages, pg));
       return (
@@ -1137,7 +1322,7 @@
               .join("") +
             "</tr></thead><tbody>" +
             a
-              .slice((pg - 1) * 8, pg * 8)
+              .slice((pg - 1) * pageSize, pg * pageSize)
               .map(
                 (r) =>
                   '<tr tabindex="0" onkeydown="if(event.key===\'Enter\')this.click()" onclick="match(' +
@@ -1145,16 +1330,16 @@
                   ')"><td title="' +
                   date(r[0]) +
                   '">' +
-                  when(r) +
+                  "<time>" + when(r).replace("　", "<span>") + "</span></time>" +
                   '</td><td class="sub">' +
                   decks[r[2]][2] +
                   "</td><td>" +
-                  role(decks[r[2]][1]) +
+                  decks[r[2]][1] +
                   "</td><td>" +
-                  role(r[3]) +
+                  r[3] +
                   "</td><td>" +
                   r[4] +
-                  "</td><td>" +
+                  '</td><td title="' + decks[r[2]][0] + '">' +
                   decks[r[2]][0] +
                   "</td><td>" +
                   result(r[5]) +
@@ -1190,6 +1375,7 @@
         "</button></div>" +
         body;
       if (!m.open) m.showModal();
+      m.scrollTop = 0;
     }
     function dismiss() {
       $("modal").close();
@@ -1232,9 +1418,8 @@
                   [w, l, rate] = stats(rs);
                 return (
                   '<article class="panel pad deck" style="--accent:' +
-                  roles[c][1] +
+                  accents[c] +
                   '"><div class="cell">' +
-                  badge(...roles[c], true) +
                   "<div><h2>" +
                   n +
                   "</h2><small>" +
@@ -1297,8 +1482,8 @@
     function deckDetail(i) {
       popup(
         decks[i][0] + " · " + decks[i][2],
-        (lists[i].length ? cards(lists[i]) : "<p>未匹配到完整牌表。</p>") +
-          '<hr><div class="row"><button class="primary" onclick="related(' +
+        (lists[i].length ? '<div class="cards">' + cards(lists[i]) + '</div>' : "<p>未匹配到完整牌表。</p>") +
+          '<div class="row deck-actions"><button class="primary" onclick="related(' +
           i +
           ')">查看关联战绩</button><button ' +
           (decks[i][3] ? "" : "disabled") +
@@ -1400,12 +1585,17 @@
               "</button>",
           )
           .join("") +
-        '</div><div class="panel">' +
+        '</div>' +
+        (tab && available.length && catalog ? '<p class="note" role="status">' + esc(catalog) + '</p>' : '') +
+        '<div class="plugin-list">' +
         (body ||
           '<div class="empty">' +
             (tab ? esc(catalog) : "暂无插件。可前往「发现插件」或手动放入插件目录。") +
             "</div>") +
-        '</div><p class="note">插件具备与主程序相同的本机权限。请仅启用可信来源的 DLL，开关变更将在重启后生效。</p><div class="row"><button onclick="refreshPlugins()">刷新</button><button onclick="openPlugins()">打开插件目录</button></div>'
+        '</div><p class="note">插件具备与主程序相同的本机权限。请仅安装并启用可信来源的插件，开关变更将在重启后生效。</p>' +
+        '<div class="row"><button class="primary" onclick="send(\'localPlugin\')">从 ZIP 安装</button>' +
+        '<button onclick="refreshPlugins()">刷新</button><button onclick="openPlugins()">打开插件目录</button>' +
+        '<button onclick="send(\'pluginsPage\')">插件发布页</button></div>'
       );
     }
     function toggle(i) {
@@ -1429,7 +1619,7 @@
     }
     function developer() {
       return (
-        '<div class="grid"><div class="panel pad"><h2>制作第一个 DLL 插件</h2><p>以 SDK 的「多张提示」模板为例</p><div class="steps">' +
+        '<div class="grid workspace"><div class="panel pad"><h2>制作第一个 DLL 插件</h2><p>以 SDK 的「多张提示」模板为例</p><div class="steps">' +
         [
           ["准备开发环境", "安装 .NET 10 SDK，创建 C# 类库项目。"],
           ["引用插件契约", "引用 PisaDeck.Plugin.Abstractions.dll，实现初始化、牌表更新和结束回调。"],
@@ -1450,7 +1640,7 @@
         '</div><hr><div class="row"><button onclick="guide()">查看清单</button><button onclick="sdk()">获取开发包</button></div></div><div class="panel pad"><div class="between"><h2>调试控制台</h2><span class="tag">独立宿主</span></div><p class="note">' +
         esc(debugName || "尚未选择插件") +
         '</p><div class="row"><button onclick="chooseDebug()">选择插件</button><select aria-label="测试场景" onchange="scenario=+this.value">' +
-        ["抽牌", "回手再打", "奥秘揭示", "空牌表"]
+        ["抽牌", "回手再打", "奥秘揭示", "空牌表", "抽牌与换牌"]
           .map(
             (n, i) =>
               '<option value="' + i + '" ' + (i === scenario ? "selected" : "") + ">" + n + "</option>",
@@ -1512,7 +1702,7 @@
     };
     function panel(name, caption, html) {
       stageName = name;
-      wizard.innerHTML = `<header><div class="row"><b>PisaDeck</b><span class="tag demo">${caption}</span></div>
+      wizard.innerHTML = `<header><div class="row"><!-- PisaDeck.svg --><b>PisaDeck</b><span class="tag demo">${caption}</span></div>
         <button class="ghost" aria-label="关闭" onclick="exitPanel()">${icon("close")}</button></header>
         <div class="body">${html}</div>`;
       if (!wizard.open) wizard.showModal();
@@ -1624,7 +1814,7 @@
       <div class="settings-row"><div><b>PisaDeck ${version}</b><small>${esc(checkStatus)}</small></div><button id="manual" onclick="send('check');this.textContent='正在检查…'">检查更新</button></div>
       <hr><div class="settings-row"><div><b>对局数据</b><small id="statusText">${captions[upload]}</small></div>${upload === "allowed" ? '<button id="revoke" onclick="withdraw()">撤回同意</button>' : '<button id="share" onclick="refuse=false;dataChoice(false)">查看分享选项</button>'}</div>
       <p>统计服务尚未上线，本版不上传对局数据。版本检查与插件下载不附带战绩。</p>
-      <div class="buttons"><button class="primary" onclick="exitPanel()">完成</button></div>`,
+      <div class="buttons"><button class="prev" onclick="send('updatesPage')">版本发布页</button><button class="primary" onclick="exitPanel()">完成</button></div>`,
       );
     }
     function snooze(action) {

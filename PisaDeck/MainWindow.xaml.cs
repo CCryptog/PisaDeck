@@ -1,5 +1,6 @@
 using Microsoft.Web.WebView2.Core;
 using System.Diagnostics;
+using System.Net.Http;
 using System.Text;
 using System.Text.Json;
 using System.Windows;
@@ -11,9 +12,11 @@ public partial class MainWindow : Window
 {
     Settings options;
     readonly History history=new(Path.Combine(Settings.Home,"history.db"));
-    readonly Overlay overlay=new();
+    readonly Overlay[] overlays=[new(false),new(true)];
     readonly Forms.NotifyIcon tray=new();
     readonly PluginRunner runner=new();
+    readonly HttpClient http=new(){Timeout=TimeSpan.FromSeconds(25)};
+    readonly ReleaseClient releases;
     readonly Dictionary<string,string> errors=[];
     readonly HashSet<string> loaded=[];
     List<Extension> plugins=[];
@@ -29,7 +32,10 @@ public partial class MainWindow : Window
     public MainWindow(Settings settings)
     {
         options=settings;
+        releases=new(http,Settings.Home);
         InitializeComponent();
+        MinWidth=Math.Min(MinWidth,SystemParameters.WorkArea.Width);
+        MinHeight=Math.Min(MinHeight,SystemParameters.WorkArea.Height);
         Width=Math.Min(Width,SystemParameters.WorkArea.Width);
         Height=Math.Min(Height,SystemParameters.WorkArea.Height);
         Loaded+=async (_,_)=>{
@@ -56,7 +62,8 @@ public partial class MainWindow : Window
                         Dispatcher.BeginInvoke(()=>Handle(json));
                 };
                 using var reader=new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("PisaDeck.Desktop.html")!);
-                Web.NavigateToString(reader.ReadToEnd());
+                using var logo=new StreamReader(typeof(MainWindow).Assembly.GetManifestResourceStream("PisaDeck.Assets.PisaDeck.svg")!);
+                Web.NavigateToString(reader.ReadToEnd().Replace("<!-- PisaDeck.svg -->",logo.ReadToEnd()));
             }
             catch(Exception e)
             {
@@ -64,8 +71,16 @@ public partial class MainWindow : Window
                 Close();
             }
         };
-        overlay.Moved+=(x,y)=>{options=options with {Left=x,Top=y};overlay.Place(options);Save();};
-        overlay.Closing+=(_,e)=>{if(!closed){e.Cancel=true;overlay.Hide();}};
+        foreach(var overlay in overlays)
+        {
+            overlay.Moved+=()=>{
+                options=options with {Left=overlays[0].Left,Top=overlays[0].Top,
+                    OpponentLeft=overlays[1].Left,OpponentTop=overlays[1].Top};
+                overlay.Place(options);
+                Save();
+            };
+            overlay.Closing+=(_,e)=>{if(!closed){e.Cancel=true;overlay.Hide();}};
+        }
         heartbeat.Tick+=(_,_)=>{
             if(inGame && !HasGame(lastWrite)) Display(Snapshot.Empty);
             if(!inGame && !checking && DateTime.UtcNow>=retryAfter && (options.NextCheck==null||options.NextCheck<=DateTime.UtcNow))
@@ -76,8 +91,11 @@ public partial class MainWindow : Window
             active?.Cancel();
             heartbeat.Stop();
             runner.Close();
+            http.Dispose();
+            var icon=tray.Icon;
             tray.Dispose();
-            overlay.Close();
+            icon?.Dispose();
+            foreach(var overlay in overlays)overlay.Close();
             Web.Dispose();
         };
     }
@@ -140,6 +158,8 @@ public partial class MainWindow : Window
                     break;
                 case "check":await Check(true);break;
                 case "sdkPage":Open(Release.SdkPage);break;
+                case "pluginsPage":Open(Release.PluginRepo+"/releases/latest");break;
+                case "updatesPage":Open(Release.Repo+"/releases/latest");break;
                 case "releasePage":
                     Open(Release.Repo+"/releases/"+(latest?.Newer==true?"tag/"+Uri.EscapeDataString(latest.Tag):"latest"));break;
                 case "skip" when latest!=null:
@@ -148,21 +168,36 @@ public partial class MainWindow : Window
                     options=options with {NextCheck=DateTime.UtcNow.AddDays(1)};Save();break;
                 case "scan":Scan();break;
                 case "openPlugins":Open(Extension.Root);break;
+                case "localPlugin":
+                    var zip=new Microsoft.Win32.OpenFileDialog{Title="选择可信来源的插件 ZIP",Filter="PisaDeck 插件 (*.zip)|*.zip"};
+                    if(zip.ShowDialog(this)!=true)break;
+                    var imported=Extension.InstallLocal(zip.FileName);
+                    if(options.Enabled?.Contains(imported.Fingerprint)==true)
+                    {
+                        options=options with {Enabled=options.Enabled.Where(x=>x!=imported.Fingerprint).ToArray()};
+                        Save();
+                    }
+                    Scan();Post(new{type="downloaded"});break;
                 case "toggle":Toggle(Get("fingerprint"));break;
                 case "catalog":
                     try
                     {
-                        catalog=[];
-                        var listing=await Release.Catalog();
+                        var listing=await releases.Catalog();
                         catalog=listing?.Plugins.Where(Release.IsCatalogAsset).ToArray()??[];
-                        Post(new{type="catalog",items=catalog.Select(x=>x.Name).ToArray(),text="当前发布没有可验证的插件附件。"});
+                        Post(new{type="catalog",items=catalog.Select(x=>x.Name).ToArray(),text=catalog.Length==0?"当前发布没有可验证的插件附件。":""});
                     }
-                    catch(Exception ex){Post(new{type="catalog",items=Array.Empty<string>(),text=ex.Message});}
+                    catch(Exception ex){Post(new{type="catalog",items=catalog.Select(x=>x.Name).ToArray(),
+                        text=ex.Message+(catalog.Length>0?" 正在显示上次获取的列表。":" 可从本地 ZIP 安装。")});}
                     break;
                 case "download":
-                    var asset=catalog.FirstOrDefault(x=>x.Name==Get("name"))??throw new InvalidOperationException("请刷新插件目录。");
-                    await Release.Download(asset);
-                    Scan();Post(new{type="downloaded"});break;
+                    try
+                    {
+                        var asset=catalog.FirstOrDefault(x=>x.Name==Get("name"))??throw new InvalidOperationException("请刷新插件目录。");
+                        await releases.Download(asset);
+                        Scan();Post(new{type="downloaded"});
+                    }
+                    catch(Exception ex){Post(new{type="catalog",items=catalog.Select(x=>x.Name).ToArray(),text=ex.Message});}
+                    break;
                 case "chooseDebug":
                     var choose=new Microsoft.Win32.OpenFolderDialog{Title="选择包含 plugin.json 的文件夹"};
                     if(choose.ShowDialog(this)==true)
@@ -227,7 +262,7 @@ public partial class MainWindow : Window
         retryAfter=DateTime.UtcNow.AddHours(1);
         try
         {
-            latest=await Release.Latest();
+            latest=await releases.Latest();
             options=options with {NextCheck=DateTime.UtcNow.AddDays(1)};
             Save();
             if(latest!=null && latest.Newer && (manual||latest.Notify(options)))
@@ -242,7 +277,8 @@ public partial class MainWindow : Window
     void Start()
     {
         started=true;
-        tray.Icon=System.Drawing.SystemIcons.Application;
+        using(var stream=Application.GetResourceStream(new Uri("/PisaDeck;component/Assets/PisaDeck.ico",UriKind.Relative)).Stream)
+            tray.Icon=new System.Drawing.Icon(stream,Forms.SystemInformation.SmallIconSize);
         tray.Text="PisaDeck";
         tray.ContextMenuStrip=new Forms.ContextMenuStrip();
         void Restore(){Show();WindowState=WindowState.Normal;Activate();}
@@ -254,7 +290,10 @@ public partial class MainWindow : Window
         var enabled=plugins.Where(p=>p.Error==null&&options.Enabled?.Contains(p.Fingerprint)==true).ToArray();
         loaded.UnionWith(enabled.Select(p=>p.Fingerprint));
         _=Task.Run(()=>runner.Run(enabled,
-            (s,marks)=>Dispatcher.BeginInvoke(()=>{if(!closed&&ReferenceEquals(current,s))overlay.Display(s,marks);}),
+            (s,marks)=>Dispatcher.BeginInvoke(()=>{
+                if(!closed&&inGame&&ReferenceEquals(current,s))
+                    foreach(var overlay in overlays)overlay.Display(s,marks);
+            }),
             (key,error)=>Dispatcher.BeginInvoke(()=>{errors[key]=error;loaded.Remove(key);Scan();})));
         Watch();
         heartbeat.Start();
@@ -283,7 +322,7 @@ public partial class MainWindow : Window
         var reader=new LogReader(config);
         bool dirty=false;
         reader.Recorded+=g=>{history.Save(g);dirty=true;};
-        overlay.Place(config);
+        foreach(var overlay in overlays)overlay.Place(config);
         void Ui(Action callback)=>Dispatcher.BeginInvoke(()=>{if(!token.IsCancellationRequested)callback();});
         _=Task.Run(async ()=>{
             try
@@ -335,7 +374,8 @@ public partial class MainWindow : Window
         if(state==Snapshot.Empty)
         {
             if(!inGame)return;
-            overlay.Hide();inGame=false;
+            foreach(var overlay in overlays)overlay.Hide();
+            inGame=false;
             if(restore){ShowActivated=false;Show();}
             Post(new{type="status",text="等待对局"});
             return;
@@ -346,7 +386,10 @@ public partial class MainWindow : Window
             Hide();
             inGame=true;
         }
-        overlay.Display(state,[]);
-        if(!overlay.IsVisible)overlay.Show();
+        foreach(var overlay in overlays)
+        {
+            overlay.Display(state);
+            if(!overlay.IsVisible)overlay.Show();
+        }
     }
 }

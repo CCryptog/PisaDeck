@@ -6,7 +6,8 @@ namespace PisaDeck;
 
 public record Settings(string Folder = "", string Code = "", int? Player = null, bool Pin = true,
     bool Installed = false, string Consent = "unset", DateTime? ConsentTime = null, string[]? Enabled = null,
-    string Skip = "", DateTime? NextCheck = null, string Location = "", double? Left = null, double? Top = null)
+    string Skip = "", DateTime? NextCheck = null, string Location = "", double? Left = null, double? Top = null,
+    double? OpponentLeft = null, double? OpponentTop = null)
 {
     public static string Home => AppContext.GetData("PisaDeck.TestRoot") as string ??
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PisaDeck");

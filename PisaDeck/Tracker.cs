@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using PisaDeck.Plugin;
 
 namespace PisaDeck;
 
@@ -6,19 +7,35 @@ public record Slot(Card Card, int Count);
 public record Snapshot(string GameId, string Phase, int? LocalPlayer, string DeckName,
     int? Remaining, Slot[] Cards, int Unknown, string Note, Slot[] Friendly, Slot[] Opponent)
 {
+    public Slot[] Bottom { get; init; } = [];
+    public MatchStats Stats { get; init; } = new(0,0,0,Array.Empty<HandCard>());
     public static readonly Snapshot Empty = new("", "waiting", null, "", null, [], 0, "", [], []);
 }
 
-public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective = null)
+public sealed partial class Tracker(DeckLog decks, Deck? manual = null, int? perspective = null)
 {
     sealed class Entity
     {
         public int Owner, OriginalOwner;
+        public int Linked, CopiedFrom;
+        public bool Bottom, Dredge;
+        public string Type = "";
+        public int? Cost;
+        public bool Destroyed;
         public string Zone = "", Id = "", Original = "", Name = "";
+        public void SetOwner(int owner)
+        {
+            if (Owner != 0 && Owner != owner) Bottom = false;
+            Owner = owner;
+        }
         public void Reveal(string id, string name = "")
         {
             if (id.Length == 0) return;
-            if (id != Id) Name = "";
+            if (id != Id)
+            {
+                if (Id != "") { Dredge = false; Type = ""; Cost = null; }
+                Name = "";
+            }
             Id = id;
             if (name.Length > 0 && !name.StartsWith("UNKNOWN")) Name = name;
             if (OriginalOwner > 0 && Original == "") Original = id;
@@ -30,10 +47,13 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
     readonly Dictionary<int, Entity> entities = [];
     readonly Dictionary<(int Owner, Card Card), int> counts = [];
     readonly Dictionary<int, int> hiddenPlays = [];
+    readonly Dictionary<(string Player,string Tag),int> counters = [];
+    int drawn, played, destroyed;
+    static readonly Regex Counter = new(@"^TAG_CHANGE Entity=(.+) tag=(NUM_CARDS_DRAWN_THIS_TURN|NUM_CARDS_PLAYED_THIS_TURN|NUM_FRIENDLY_MINIONS_THAT_DIED_THIS_GAME) value=(\d+)$", RegexOptions.Compiled);
     // Parse the source entity only. Targets may have separate IDs, zones and owners.
     static readonly Regex Source = new(@"Entity=(?:(?<n>\d+)\b|\[entityName=(?<name>.*?) id=(?<n>\d+) zone=(?<zone>\w+) zonePos=-?\d+ cardId=(?<id>\S*) player=(?<owner>\d+)\])", RegexOptions.Compiled);
     static readonly Regex Create = new(@"Creating ID=(\d+) CardID=(\S*)", RegexOptions.Compiled);
-    static readonly Regex Tag = new(@"tag=(ZONE|CONTROLLER|TURN|STATE) value=(\w+)", RegexOptions.Compiled);
+    static readonly Regex Tag = new(@"tag=(ZONE|CONTROLLER|TURN|STATE|DREDGE|LINKED_ENTITY|COPIED_FROM_ENTITY_ID|CARDTYPE|COST|TAG_LAST_KNOWN_COST_IN_HAND) value=(\w+)", RegexOptions.Compiled);
     Entity? current;
     int? local;
     bool opening;
@@ -69,13 +89,46 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
         }
     }
 
+    void ReadCounter(System.Text.RegularExpressions.Match counter)
+    {
+        string player=counter.Groups[1].Value, key=counter.Groups[2].Value;
+        if (!int.TryParse(counter.Groups[3].Value,out int value)) return;
+        // Per-turn counters explicitly reset to zero. A swap can move many
+        // cards from DECK to HAND without incrementing the draw counter.
+        int previous=counters.GetValueOrDefault((player,key));
+        counters[(player,key)]=value;
+        int delta=Math.Max(0,value-previous);
+        switch(key)
+        {
+            case "NUM_CARDS_DRAWN_THIS_TURN": drawn+=delta; break;
+            case "NUM_CARDS_PLAYED_THIS_TURN": played+=delta; break;
+            case "NUM_FRIENDLY_MINIONS_THAT_DIED_THIS_GAME": destroyed+=delta; break;
+        }
+    }
+
     void SetTag(Entity e, string key, string value)
     {
-        if (key == "CONTROLLER" && int.TryParse(value, out var owner)) e.Owner = owner;
+        if (key == "CARDTYPE") e.Type = value;
+        if (key is "COST" or "TAG_LAST_KNOWN_COST_IN_HAND" && int.TryParse(value,out int cost)) e.Cost = cost;
+        if (key == "CONTROLLER" && int.TryParse(value, out var owner)) e.SetOwner(owner);
+        if (key == "LINKED_ENTITY") int.TryParse(value, out e.Linked);
+        if (key == "COPIED_FROM_ENTITY_ID") int.TryParse(value, out e.CopiedFrom);
+        if (key == "DREDGE") e.Dredge = value == "1";
         if (key != "ZONE") return;
+        // Minions use the player counter above. Spells resolving into the
+        // graveyard are plays, not extra destruction events.
+        if (value == "PLAY") e.Destroyed=false;
+        if (value == "GRAVEYARD" && e.Zone == "PLAY" && e.Type is "WEAPON" or "LOCATION" && !e.Destroyed)
+        {
+            destroyed++;
+            e.Destroyed=true;
+        }
+        if (value != "HAND") e.Cost=null;
         // A visible opening draw from the player's own deck determines our side.
         if (value == "HAND" && e.Zone == "DECK" && e.Id.Length > 0 && e.Owner > 0 && opening)
             local ??= e.Owner;
+        if (value != "DECK") e.Bottom = false;
+        else if (e.Zone != "DECK") e.Bottom = SentToBottom(e);
         e.Zone = value;
     }
 
@@ -87,7 +140,12 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
             Match.Header(line);
         const string prefix = "GameState.DebugPrintPower() - ";
         int pos = line.IndexOf(prefix, StringComparison.Ordinal);
-        if (pos < 0) return;
+        if (pos < 0)
+        {
+            if (local != null && !finished && line.Contains("GameState.DebugPrintEntit"))
+                ReadChoice(line);
+            return;
+        }
         string s = line[(pos + prefix.Length)..].Trim();
         if (s == "CREATE_GAME")
         {
@@ -107,6 +165,10 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
             entities.Clear();
             counts.Clear();
             hiddenPlays.Clear();
+            counters.Clear();
+            drawn=played=destroyed=0;
+            blocks.Clear();
+            choice = null;
             return;
         }
         if (gameId == "" || finished) return;
@@ -118,6 +180,14 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
             return;
         }
         current = null;
+        if (s.Contains(" tag=NUM_") && Counter.Match(s) is { Success:true } counter)
+        {
+            ReadCounter(counter);
+            return;
+        }
+        if (s.StartsWith("BLOCK_START ")) PushBlock(s);
+        if (s == "BLOCK_END") { blocks.TryPop(out _); return; }
+        if (s.StartsWith("SHUFFLE_DECK ")) { Shuffle(s); return; }
 
         if (s.StartsWith("FULL_ENTITY - Creating"))
         {
@@ -148,15 +218,25 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
             if (key == "STATE" && value == "COMPLETE") { finished = true; Commit(); }
             return;
         }
-        if (change && key is not ("ZONE" or "CONTROLLER")) return;
+        if (change && key is "TURN" or "STATE") return;
         var src = Source.Match(s);
         if (!src.Success || !int.TryParse(src.Groups["n"].Value, out int n)) return;
         if (initial && (play || key == "ZONE" && value == "HAND" || show && Get(n).Zone == "DECK"))
             LockInitialDeck();
         var e = Get(n);
-        if (int.TryParse(src.Groups["owner"].Value, out int owner)) e.Owner = owner;
+        // Cost notifications may still describe the entity's previous zone.
+        if (change && key is "COST" or "TAG_LAST_KNOWN_COST_IN_HAND" or "CARDTYPE")
+        {
+            SetTag(e,key,value);
+            return;
+        }
+        if (int.TryParse(src.Groups["owner"].Value, out int owner)) e.SetOwner(owner);
         string zone = src.Groups["zone"].Value;
-        if (zone.Length > 0) e.Zone = zone;
+        if (zone.Length > 0)
+        {
+            if (zone != "DECK") e.Bottom = false;
+            e.Zone = zone;
+        }
         e.Reveal(src.Groups["id"].Value, src.Groups["name"].Value);
 
         if (show)
@@ -249,10 +329,16 @@ public sealed class Tracker(DeckLog decks, Deck? manual = null, int? perspective
             if (concealed > 0 && matches && pool.Count == concealed) known.AddRange(pool.Select(InDeck));
             else if (concealed > 0) note = "牌表与日志不完全吻合，仅列出已确认的牌。";
         }
-        var slots = known.GroupBy(c => c.Id).Select(g => new Slot(g.First(), g.Count()))
+        static Slot[] Slots(IEnumerable<Card> cards) => cards.GroupBy(c => c.Id).Select(g => new Slot(g.First(), g.Count()))
             .OrderBy(x => x.Card.Cost ?? 999).ThenBy(x => x.Card.Name).ToArray();
         int unknown = mine.Count - known.Count;
         if (unknown > 0 && note == "") note = "部分洗入的牌尚未公开。";
-        return new(gameId, phase, local, deck?.Name ?? "", mine.Count, slots, unknown, note, Used(true), Used(false));
+        return new(gameId, phase, local, deck?.Name ?? "", mine.Count, Slots(known), unknown, note, Used(true), Used(false))
+        {
+            Bottom = Slots(mine.Where(e => e.Bottom && e.Id != "").Select(e => InDeck(Cards.Get(e.Id, e.Name)))),
+            Stats = new(drawn,played,destroyed,entities.Values
+                .Where(e=>e.Owner==local && e.Zone=="HAND" && e.Id!="")
+                .Select(e=>new HandCard(e.Id,e.Cost)).ToList().AsReadOnly())
+        };
     }
 }

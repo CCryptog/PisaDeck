@@ -21,7 +21,7 @@ public record Extension(string Folder, Manifest Info, string Fingerprint, string
         var info = JsonSerializer.Deserialize<Manifest>(File.ReadAllText(Path.Combine(path,"plugin.json")),JsonSerializerOptions.Web)
             ?? throw new InvalidDataException("缺少清单");
         if (!Regex.IsMatch(info.Id ?? "",@"^[a-z0-9][a-z0-9_-]*(\.[a-z0-9_-]+)*$") ||
-            !Version.TryParse(info.Version,out _) || info.ContractVersion!=1 ||
+            !Version.TryParse(info.Version,out _) || info.ContractVersion is not (1 or 2) ||
             string.IsNullOrWhiteSpace(info.Name) || string.IsNullOrWhiteSpace(info.EntryType) ||
             !Regex.IsMatch(info.Assembly ?? "",@"^[\w.-]+\.dll$") || !File.Exists(Path.Combine(path,info.Assembly!)))
             throw new InvalidDataException("入口 DLL 缺失、清单无效或契约版本不兼容");
@@ -55,6 +55,20 @@ public record Extension(string Folder, Manifest Info, string Fingerprint, string
     {
         if (!string.Equals("sha256:"+Convert.ToHexString(SHA256.HashData(bytes)),digest,StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("插件包校验失败");
+        return Unpack(bytes);
+    }
+
+    public static Extension InstallLocal(string path)
+    {
+        using var file=File.OpenRead(path);
+        if(file.Length is <=0 or >16*1024*1024)throw new InvalidDataException("请选择不超过 16 MB 的插件 ZIP。");
+        var data=new byte[file.Length];
+        file.ReadExactly(data);
+        return Unpack(data);
+    }
+
+    static Extension Unpack(byte[] bytes)
+    {
         var tmp = Directory.CreateDirectory(Path.Combine(Settings.Home,"download-"+Guid.NewGuid().ToString("N")));
         try
         {
@@ -93,6 +107,8 @@ public record Extension(string Folder, Manifest Info, string Fingerprint, string
         var type=asm.GetType(Info.EntryType,true)!;
         if(!typeof(IPlugin).IsAssignableFrom(type)) throw new InvalidDataException("入口需实现 IPlugin");
         var plugin=(IPlugin)Activator.CreateInstance(type)!;
+        if((plugin is IMatchPlugin)!=(Info.ContractVersion==2))
+            throw new InvalidDataException("契约版本与插件入口不符，对局统计插件需要契约 v2");
         var settings=Path.Combine(Settings.Home,debug?"DebugSettings":"PluginSettings",Info.Id);
         Directory.CreateDirectory(settings);
         plugin.Initialize(settings);
@@ -110,17 +126,33 @@ public record Extension(string Folder, Manifest Info, string Fingerprint, string
             plugin.OnStart();
             log.Add("OnStart");
             var list=new List<Row> {new(Area.Deck,"EX1_144","暗影步",0,2)};
+            MatchStats stats=new(0,0,0,Array.Empty<HandCard>());
             void Emit()
             {
                 var timer=Stopwatch.StartNew();
-                var marks=plugin.OnChanged(list.AsReadOnly()).Take(100).ToArray();
-                log.Add($"OnChanged · {timer.Elapsed.TotalMilliseconds:F2} ms · {string.Join(", ",list.Select(r=>r.Name+" ×"+r.Count))}");
+                var marks=PluginRunner.Evaluate(plugin,list.AsReadOnly(),stats);
+                log.Add(plugin is IMatchPlugin
+                    ? $"OnMatch · {timer.Elapsed.TotalMilliseconds:F2} ms · 抽牌 {stats.Drawn} · 使用 {stats.Played} · 摧毁 {stats.Destroyed}"
+                    : $"OnChanged · {timer.Elapsed.TotalMilliseconds:F2} ms · {string.Join(", ",list.Select(r=>r.Name+" ×"+r.Count))}");
                 foreach(var m in marks) log.Add($"  {m.Area} {m.Id} → {m.Label}");
             }
             Emit();
             switch(scenario)
             {
-                case 0: list[0]=list[0] with {Count=1};break;
+                case 0: list[0]=list[0] with {Count=1};stats=stats with {Drawn=1};break;
+                case 4:
+                    log.Add("双方累计抽 12 张、使用 10 张、摧毁 3 张");
+                    stats=stats with {Drawn=12,Played=10,Destroyed=3};
+                    Emit();
+                    log.Add("使用海中向导芬利爵士，换入 6 张");
+                    stats=stats with {Played=11};
+                    Emit();
+                    log.Add("使用秘密通道，换入 4 张");
+                    stats=stats with {Played=12};
+                    Emit();
+                    log.Add("换回原手牌后正常抽 1 张");
+                    stats=stats with {Drawn=13};
+                    break;
                 case 1: list.Add(new(Area.Friendly,"EX1_144","暗影步",0,1)); Emit(); list[1]=list[1] with {Count=2};break;
                 case 2: list.Add(new(Area.Opponent,"","未公开",null,1)); Emit();list[1]=new(Area.Opponent,"EX1_295","寒冰屏障",3,1);break;
                 default: list.Clear();break;
@@ -137,6 +169,10 @@ public record Extension(string Folder, Manifest Info, string Fingerprint, string
 
 public sealed class PluginRunner
 {
+    public static Mark[] Evaluate(IPlugin plugin,IReadOnlyList<Row> rows,MatchStats stats) =>
+        (plugin is IMatchPlugin match ? match.OnMatch(rows,stats) : plugin.OnChanged(rows))
+            .Where(m=>m?.Label!=null && m.Id!=null).Take(100).ToArray();
+
     readonly Channel<Snapshot> input = Channel.CreateBounded<Snapshot>(new BoundedChannelOptions(1){FullMode=BoundedChannelFullMode.DropOldest});
     public void Send(Snapshot snapshot)=>input.Writer.TryWrite(snapshot);
     public void Close()=>input.Writer.TryComplete();
@@ -150,6 +186,7 @@ public sealed class PluginRunner
             catch(Exception e){error(ext.Fingerprint,e.Message);}
         }
         string active="";
+        bool hasPlugins=plugins.Count>0;
         await foreach(var state in input.Reader.ReadAllAsync())
         {
             List<Mark> marks=[];
@@ -165,12 +202,12 @@ public sealed class PluginRunner
                         if(active!="") pair.Plugin.OnEnd();
                         if(state.GameId!="") pair.Plugin.OnStart();
                     }
-                    if(state.GameId!="") marks.AddRange(pair.Plugin.OnChanged(rows).Where(m=>m?.Label!=null).Take(100));
+                    if(state.GameId!="") marks.AddRange(Evaluate(pair.Plugin,rows,state.Stats));
                 }
                 catch(Exception e){plugins.Remove(pair);error(pair.Key,e.Message);}
             }
             active=state.GameId;
-            if(marks.Count!=0) output(state,marks.ToArray());
+            if(state.GameId!="" && hasPlugins) output(state,marks.ToArray());
         }
         foreach(var pair in plugins)
             try { if(active!="") pair.Plugin.OnEnd();pair.Plugin.Shutdown(); } catch(Exception e){error(pair.Key,e.Message);}

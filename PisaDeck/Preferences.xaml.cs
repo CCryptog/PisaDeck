@@ -10,6 +10,8 @@ public partial class Preferences : Window
     public Preferences(Settings options)
     {
         InitializeComponent();
+        MaxHeight=SystemParameters.WorkArea.Height;
+        MaxWidth=SystemParameters.WorkArea.Width;
         Result = options;
         Folder.Text = options.Folder;
         Code.Text = options.Code;

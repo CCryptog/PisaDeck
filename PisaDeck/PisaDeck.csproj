@@ -5,7 +5,8 @@
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Version>0.2.0</Version>
+    <Version>0.1.0</Version>
+    <ApplicationIcon>Assets/PisaDeck.ico</ApplicationIcon>
     <Authors>pisa</Authors>
   </PropertyGroup>
   <ItemGroup>
@@ -15,6 +16,8 @@
     <PackageReference Include="SQLitePCLRaw.provider.winsqlite3" Version="2.1.11" />
     <ProjectReference Include="../vendor/PisaDeck-SDK/Plugin.Abstractions/Plugin.Abstractions.csproj" />
     <EmbeddedResource Include="Desktop.html" />
+    <EmbeddedResource Include="Assets/PisaDeck.svg" />
+    <Resource Include="Assets/PisaDeck.ico" />
     <EmbeddedResource Include="cards.tsv" />
   </ItemGroup>
 </Project>
